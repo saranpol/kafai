@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kafai.fa.fan/sitemap.xml

@@ -1,0 +1,181 @@
+/* ค่าไฟเท่าไร — page logic. Needs tariff.js (window.KF). No tracking, no cookies. */
+(function () {
+  'use strict';
+  var K = window.KF, T = K.T;
+  var $ = function (id) { return document.getElementById(id); };
+  var num = function (id, d) { var el = $(id); if (!el) return d; var v = parseFloat(String(el.value).replace(/,/g, '')); return isFinite(v) ? v : d; };
+  var f2 = function (x) { return Number(x).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var f0 = function (x) { return Math.round(Number(x)).toLocaleString('th-TH'); };
+  var f1 = function (x) { return Number(x).toLocaleString('th-TH', { maximumFractionDigits: 1 }); };
+  var ftSat = function () { var el = $('ft'); return el ? Number(el.value) : T.ftNow.satang; };
+  var on = function (ids, fn) { ids.forEach(function (id) { var el = $(id); if (el) { el.addEventListener('input', fn); el.addEventListener('change', fn); } }); fn(); };
+  var qs = new URLSearchParams(location.search);
+  var preset = function (id, key) { var v = qs.get(key); if (v != null && $(id)) $(id).value = v; };
+  var share = function (params) {
+    try { history.replaceState(null, '', location.pathname + '?' + new URLSearchParams(params).toString()); } catch (e) {}
+  };
+
+  function fillFt() {
+    var el = $('ft'); if (!el) return;
+    el.innerHTML = T.ftPeriods.map(function (p) { return '<option value="' + p.satang + '">' + p.label + ' · Ft ' + p.satang + ' สต.</option>'; }).join('');
+  }
+
+  function oldTotal(units, ft) {
+    var small = units <= 150, tiers = small ? T.old11 : T.old12, svc = small ? 8.19 : 24.62;
+    var e = K.r2(K.tiered(units, tiers).total), base = K.r2(e + svc), ftb = K.r2(units * ft / 100);
+    return K.r2(base + ftb + K.r2((base + ftb) * T.vat));
+  }
+
+  function rowsTable(b) {
+    var h = '<div class="tbl"><table><thead><tr><th>ขั้น (หน่วยที่)</th><th class="n">หน่วย</th><th class="n">บาท/หน่วย</th><th class="n">บาท</th></tr></thead><tbody>';
+    b.rows.forEach(function (r) {
+      h += '<tr><td>' + r.from + '–' + (r.to == null ? 'ขึ้นไป' : r.to) + '</td><td class="n">' + f0(r.units) + '</td><td class="n">' + r.rate.toFixed(4) + '</td><td class="n">' + f2(r.baht) + '</td></tr>';
+    });
+    h += '<tr><td>ค่าบริการรายเดือน (' + b.rate.code + ')</td><td></td><td></td><td class="n">' + f2(b.service) + '</td></tr>';
+    h += '<tr><td>ค่า Ft (' + f0(b.units) + ' × ' + (b.ftRate * 100).toFixed(2) + ' สต.)</td><td></td><td></td><td class="n">' + f2(b.ft) + '</td></tr>';
+    h += '<tr><td>VAT 7%</td><td></td><td></td><td class="n">' + f2(b.vat) + '</td></tr>';
+    h += '</tbody><tfoot><tr><td>รวมทั้งสิ้น</td><td></td><td></td><td class="n">' + f2(b.total) + '</td></tr></tfoot></table></div>';
+    return h;
+  }
+
+  /* ---------- page: bill (home) ---------- */
+  function pageBill() {
+    preset('units', 'u'); preset('type', 't');
+    on(['units', 'type', 'ft'], function () {
+      var u = Math.max(0, Math.round(num('units', 0)));
+      var b = K.bill({ units: u, type: $('type').value, ftSatang: ftSat() });
+      var old = oldTotal(u, ftSat());
+      var diff = K.r2(old - b.total);
+      var h = '<div class="k">ค่าไฟประมาณ (รวม Ft และ VAT แล้ว)</div>' +
+        '<div class="big">' + f2(b.total) + ' <small>บาท</small></div>' +
+        '<div class="k">' + b.rate.name + '</div>' +
+        '<div class="stats"><div class="stat"><span class="k">เฉลี่ยหน่วยละ</span><b>' + f2(b.perUnit) + ' บาท</b></div>' +
+        '<div class="stat"><span class="k">หน่วยถัดไปของคุณ</span><b>' + f2(b.nextUnit) + ' บาท</b></div></div>';
+      if (u > 0) h += '<p class="k" style="margin:10px 0 0">ใช้เพิ่มอีก 1 หน่วย ค่าไฟจะขึ้น ' + f2(b.nextUnit) + ' บาท ตัวเลขนี้คือราคาที่ใช้คิดว่าเครื่องใช้ไฟฟ้าเครื่องใหม่จะเพิ่มบิลเท่าไร <a href="/air/">คิดค่าไฟแอร์</a> · <a href="/appliances/">คิดทีละเครื่อง</a></p>';
+      $('out').innerHTML = h;
+      $('rows').innerHTML = u > 0 ? rowsTable(b) : '';
+      $('oldnew').innerHTML = u > 0 ? ('ถ้ายังคิดด้วยอัตราเดิม (ก่อนบิลเดือน ก.ย. 2569) ที่ Ft เท่ากัน บิลนี้จะเป็น <b>' + f2(old) + ' บาท</b> อัตราใหม่จึง' + (diff >= 0 ? 'ถูกลง <b>' + f2(diff) + ' บาท</b>' : 'แพงขึ้น <b>' + f2(-diff) + ' บาท</b>')) : '';
+      share({ u: u, t: $('type').value });
+    });
+  }
+
+  /* ---------- page: air conditioner ---------- */
+  function pageAir() {
+    preset('btu', 'btu'); preset('seer', 'seer'); preset('hours', 'h'); preset('base', 'base');
+    var kind = $('kind');
+    kind.addEventListener('change', function () { $('seer').value = kind.value === 'inv' ? 20 : 13; });
+    on(['btu', 'seer', 'load', 'hours', 'days', 'base', 'ft', 'kind'], function () {
+      var btu = num('btu', 12000), seer = num('seer', 20), load = num('load', 100) / 100;
+      var w = K.airWatts(btu, seer) * load, k = K.kwh(w, num('hours', 8), num('days', 30));
+      var base = Math.max(0, Math.round(num('base', 250)));
+      var a = K.addOn(base, Math.round(k), 'auto', ftSat());
+      var perHour = num('hours', 8) > 0 && num('days', 30) > 0 ? a.extra / (num('hours', 8) * num('days', 30)) : 0;
+      $('out').innerHTML = '<div class="k">แอร์เครื่องนี้ทำให้บิลเพิ่มประมาณ</div><div class="big">' + f0(a.extra) + ' <small>บาท/เดือน</small></div>' +
+        '<div class="stats"><div class="stat"><span class="k">ไฟที่ใช้</span><b>' + f0(k) + ' หน่วย</b></div>' +
+        '<div class="stat"><span class="k">ชั่วโมงละ</span><b>' + f2(perHour) + ' บาท</b></div>' +
+        '<div class="stat"><span class="k">กำลังไฟเฉลี่ย</span><b>' + f0(w) + ' วัตต์</b></div>' +
+        '<div class="stat"><span class="k">บิลทั้งบ้าน</span><b>' + f0(a.before.total) + ' → ' + f0(a.after.total) + '</b></div></div>' +
+        '<p class="k" style="margin:10px 0 0">บ้านคุณใช้ ' + f0(base) + ' หน่วยก่อนเปิดแอร์ หน่วยที่แอร์เพิ่มจึงตกในขั้นราคา ' + tierText(base, a.after.units) + '</p>';
+      share({ btu: btu, seer: seer, h: num('hours', 8), base: base });
+    });
+  }
+  function tierText(from, to) {
+    var tiers = (to <= 150 ? T.r11 : T.r12).tiers, r = [], prev = 0;
+    tiers.forEach(function (t) { if (to > prev && from < t[0]) r.push(t[1].toFixed(4)); prev = t[0]; });
+    return r.join(' / ') + ' บาท/หน่วย (ก่อน Ft และ VAT)';
+  }
+
+  /* ---------- page: appliances ---------- */
+  var PRESETS = [
+    ['ตู้เย็น 2 ประตู (เฉลี่ยทั้งวัน)', 35, 24, 1], ['พัดลมตั้งพื้น', 50, 8, 1], ['ทีวี LED 43–55 นิ้ว', 100, 5, 1],
+    ['หลอด LED', 9, 6, 8], ['หม้อหุงข้าว (ช่วงหุง)', 700, 0.5, 1], ['เครื่องทำน้ำอุ่น', 4500, 0.3, 1],
+    ['เครื่องซักผ้า', 400, 1, 1], ['คอมพิวเตอร์ตั้งโต๊ะ + จอ', 200, 6, 1], ['ไมโครเวฟ', 1200, 0.2, 1],
+    ['กาต้มน้ำไฟฟ้า', 1800, 0.2, 1], ['เตารีด', 1200, 0.3, 1], ['ปั๊มน้ำ', 300, 1, 1], ['ไดร์เป่าผม', 1500, 0.15, 1]
+  ];
+  function pageAppl() {
+    var list = $('list');
+    function addRow(p) {
+      var d = document.createElement('div'); d.className = 'appl';
+      d.innerHTML = '<label class="nm">เครื่อง<input class="a-n" value="' + (p ? p[0] : '') + '"></label>' +
+        '<label>วัตต์<input class="a-w" inputmode="decimal" value="' + (p ? p[1] : '') + '"></label>' +
+        '<label>ชม./วัน<input class="a-h" inputmode="decimal" value="' + (p ? p[2] : '') + '"></label>' +
+        '<label>จำนวน<input class="a-q" inputmode="numeric" value="' + (p ? p[3] : 1) + '"></label>' +
+        '<button class="x" type="button" aria-label="ลบ">×</button>';
+      d.querySelector('.x').onclick = function () { d.remove(); calc(); };
+      d.querySelectorAll('input').forEach(function (i) { i.addEventListener('input', calc); });
+      list.appendChild(d);
+    }
+    var sel = $('preset');
+    sel.innerHTML = '<option value="">+ เพิ่มเครื่องจากรายการ…</option>' + PRESETS.map(function (p, i) { return '<option value="' + i + '">' + p[0] + '</option>'; }).join('') + '<option value="x">+ เครื่องอื่น (กรอกเอง)</option>';
+    sel.onchange = function () { if (sel.value === 'x') addRow(null); else if (sel.value !== '') addRow(PRESETS[+sel.value]); sel.value = ''; calc(); };
+    [0, 1, 2, 3].forEach(function (i) { addRow(PRESETS[i]); });
+    function calc() {
+      var rows = [].slice.call(list.querySelectorAll('.appl')).map(function (d) {
+        var g = function (c) { var v = parseFloat(d.querySelector(c).value); return isFinite(v) ? v : 0; };
+        return { n: d.querySelector('.a-n').value || 'เครื่องใช้ไฟฟ้า', k: K.kwh(g('.a-w') * g('.a-q'), g('.a-h'), num('days', 30)) };
+      });
+      var other = Math.max(0, num('other', 0));
+      var total = Math.round(other + rows.reduce(function (s, r) { return s + r.k; }, 0));
+      var b = K.bill({ units: total, type: $('type').value, ftSatang: ftSat() });
+      var h = '<div class="k">ทั้งรายการ' + (other ? ' + ไฟส่วนอื่น ' + f0(other) + ' หน่วย' : '') + ' = ' + f0(total) + ' หน่วย/เดือน</div><div class="big">' + f2(b.total) + ' <small>บาท/เดือน</small></div>';
+      h += '<div class="tbl"><table><thead><tr><th>เครื่อง</th><th class="n">หน่วย/เดือน</th><th class="n">ถ้าเลิกใช้ ประหยัด</th></tr></thead><tbody>';
+      rows.slice().sort(function (a, c) { return c.k - a.k; }).forEach(function (r) {
+        var save = K.r2(b.total - K.bill({ units: Math.max(0, total - Math.round(r.k)), type: $('type').value, ftSatang: ftSat() }).total);
+        h += '<tr><td>' + esc(r.n) + '</td><td class="n">' + f1(r.k) + '</td><td class="n">' + f2(save) + ' บาท</td></tr>';
+      });
+      h += '</tbody></table></div>';
+      $('out').innerHTML = h;
+    }
+    on(['other', 'days', 'type', 'ft'], calc);
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  /* ---------- page: TOU ---------- */
+  function pageTou() {
+    preset('units', 'u'); preset('share', 's');
+    on(['units', 'share', 'meter', 'ft'], function () {
+      var u = Math.max(0, Math.round(num('units', 500))), s = Math.min(100, Math.max(0, num('share', 50))) / 100;
+      $('shareval').textContent = Math.round(s * 100) + '%';
+      var n = K.bill({ units: u, type: 'auto', ftSatang: ftSat() });
+      var t = K.billTou({ peak: u * (1 - s), off: u * s, ftSatang: ftSat() });
+      var d = K.r2(n.total - t.total), be = K.touBreakEven(u, ftSat()), meter = num('meter', 0);
+      var h = '<div class="k">' + (d > 0 ? 'TOU ถูกกว่า' : 'อัตราปกติถูกกว่า') + '</div><div class="big">' + f0(Math.abs(d)) + ' <small>บาท/เดือน</small></div>' +
+        '<div class="stats"><div class="stat"><span class="k">อัตราปกติ (' + n.rate.code + ')</span><b>' + f2(n.total) + '</b></div>' +
+        '<div class="stat"><span class="k">TOU</span><b>' + f2(t.total) + '</b></div>' +
+        '<div class="stat"><span class="k">จุดคุ้มทุน: ใช้ช่วง Off Peak อย่างน้อย</span><b>' + (be == null ? 'ไม่มี' : Math.ceil(be * 100) + '%') + '</b></div>' +
+        '<div class="stat"><span class="k">ต่อปี</span><b>' + (d > 0 ? 'ประหยัด ' : 'แพงขึ้น ') + f0(Math.abs(d) * 12) + '</b></div></div>';
+      if (meter > 0) h += '<p class="k" style="margin:10px 0 0">' + (d > 0 ? 'ค่ามิเตอร์ ' + f0(meter) + ' บาท คืนทุนในราว ' + f1(meter / d) + ' เดือน' : 'ที่สัดส่วนนี้ เปลี่ยนเป็น TOU ไม่มีวันคืนทุน') + '</p>';
+      h += '<p class="k" style="margin:10px 0 0">หน่วยละ (รวม Ft+VAT): <span style="color:#fca5a5">Peak ' + f2(t.peakUnit) + '</span> · <span style="color:#5eead4">Off Peak ' + f2(t.offUnit) + '</span> · ปกติ หน่วยถัดไป ' + f2(n.nextUnit) + ' บาท</p>';
+      $('out').innerHTML = h;
+      share({ u: u, s: Math.round(s * 100) });
+    });
+  }
+
+  /* ---------- page: EV ---------- */
+  function pageEv() {
+    preset('km', 'km'); preset('eff', 'eff'); preset('base', 'base');
+    on(['km', 'eff', 'loss', 'base', 'fuel', 'kml', 'ft'], function () {
+      var km = num('km', 1500), eff = num('eff', 15), loss = Math.min(50, Math.max(0, num('loss', 10))) / 100;
+      var k = Math.round(km * eff / 100 / (1 - loss));
+      var base = Math.max(0, Math.round(num('base', 300)));
+      var a = K.addOn(base, k, 'auto', ftSat());
+      var off = K.billTou({ peak: 0, off: 1, ftSatang: ftSat() }).offUnit;
+      var touCost = K.r2(k * off);
+      var fuel = num('fuel', 0), kml = num('kml', 0);
+      var h = '<div class="k">ชาร์จที่บ้าน เดือนละ ' + f0(k) + ' หน่วย</div><div class="big">' + f0(a.extra) + ' <small>บาท/เดือน (อัตราปกติ)</small></div>' +
+        '<div class="stats"><div class="stat"><span class="k">ต่อกิโลเมตร (ปกติ)</span><b>' + f2(km ? a.extra / km : 0) + ' บาท</b></div>' +
+        '<div class="stat"><span class="k">ถ้ามิเตอร์ TOU ชาร์จ Off Peak</span><b>' + f0(touCost) + ' บาท</b></div>';
+      if (fuel > 0 && kml > 0) {
+        var gas = km / kml * fuel;
+        h += '<div class="stat"><span class="k">รถน้ำมันระยะเท่ากัน</span><b>' + f0(gas) + ' บาท</b></div><div class="stat"><span class="k">ส่วนต่างต่อเดือน</span><b>' + f0(gas - a.extra) + ' บาท</b></div>';
+      }
+      h += '</div><p class="k" style="margin:10px 0 0">ค่า TOU นับเฉพาะไฟชาร์จรถ ไฟส่วนอื่นของบ้านจะคิดแบบ TOU ด้วย ดูผลทั้งบ้านที่ <a href="/tou/?u=' + (base + k) + '">หน้า TOU</a></p>';
+      $('out').innerHTML = h;
+      share({ km: km, eff: eff, base: base });
+    });
+  }
+
+  fillFt();
+  var page = document.body.getAttribute('data-page');
+  ({ bill: pageBill, air: pageAir, appliances: pageAppl, tou: pageTou, ev: pageEv }[page] || function () {})();
+})();

@@ -1,0 +1,305 @@
+// node build.js  → writes docs/ (GitHub Pages). Static pages; numbers in tables are computed from site/tariff.js.
+const fs = require('fs');
+const path = require('path');
+const K = require('./site/tariff.js');
+const T = K.T;
+
+const ORIGIN = 'https://kafai.fa.fan';
+const NAME = 'ค่าไฟเท่าไร';
+const UPDATED = T.updated; // ISO
+const UPDATED_TH = '11 ธ.ค. 2569';
+const V = '20261211b';
+const OUT = path.join(__dirname, 'docs');
+
+const f2 = (x) => Number(x).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const f0 = (x) => Math.round(Number(x)).toLocaleString('th-TH');
+
+const SRC = {
+  pea: ['ตารางอัตราค่าไฟฟ้า กฟภ. (ฉบับ ก.ย. 2569)', 'https://www.pea.co.th/sites/default/files/users/user34/attachments/Electricity_Tariff_SEP_2026_3.pdf'],
+  peaNews: ['กฟภ.: ปรับอัตราค่าไฟบ้านอยู่อาศัย เริ่มบิล ก.ย. 2569', 'https://www.pea.co.th/news/corporate-news/2412'],
+  mea: ['กฟน.: อัตราค่าไฟฟ้าประเภทที่ 1 บ้านอยู่อาศัย', 'https://www.mea.or.th/our-services/service-rates/other/D5xEaEwgU'],
+  meaNew: ['กฟน.: การปรับปรุงอัตราค่าไฟฟ้าบ้านอยู่อาศัยตามมติ กกพ. (ตารางเดิมเทียบใหม่)', 'https://www.mea.or.th/our-services/service-rates/other/-qHgNeDsBEyRH-uhayAshkwfDX'],
+  meaFt: ['กฟน.: ค่า Ft งวด ม.ค.–เม.ย. 2570', 'https://www.mea.or.th/public-relations/corporate-news-activities/announcement/mea-ft-electricity-tariff-jan-apr-2570'],
+  erc: ['กกพ.: ข่าวประชาสัมพันธ์ค่า Ft งวด ม.ค.–เม.ย. 2570', 'https://www.erc.or.th/th/news-release/3532'],
+  meaCalc: ['เครื่องคำนวณค่าไฟของ กฟน. (ค่า Ft ปี 2569)', 'https://www.mea.or.th/our-services/mea-service/e-service/electric-monthly-calculate'],
+  ktc: ['KTC: มิเตอร์ TOU คืออะไร (ค่าเปลี่ยนมิเตอร์โดยประมาณ)', 'https://www.ktc.co.th/article/lifestyle/home-decoration/meter-tou'],
+};
+const srcList = (keys) => '<h2>แหล่งข้อมูล</h2><ul class="src">' + keys.map((k) => `<li><a href="${SRC[k][1]}" rel="noopener">${SRC[k][0]}</a></li>`).join('') + `</ul><p class="src">ตรวจตัวเลขล่าสุด ${UPDATED_TH} · <a href="/about/">วิธีคิดและข้อจำกัด</a></p>`;
+
+const NAV = [
+  ['/', 'ค่าไฟทั้งบิล'], ['/air/', 'ค่าไฟแอร์'], ['/appliances/', 'ทีละเครื่อง'], ['/tou/', 'TOU คุ้มไหม'], ['/ev/', 'ชาร์จรถ EV'], ['/rates/', 'หน่วยละกี่บาท'],
+];
+
+const ftSelect = '<label for="ft">งวดค่า Ft</label><select id="ft"></select>';
+const AD = '<!-- AD SLOT: reserved for Google AdSense; the CEO decides. Do not add ad code without approval. --><div class="ad-slot" aria-hidden="true"></div>';
+
+function faqBlock(faqs) {
+  return '<h2>คำถามที่พบบ่อย</h2>' + faqs.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('');
+}
+const strip = (h) => h.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+
+function page({ slug, page, title, desc, h1, body, faqs = [], app = true, appName }) {
+  const url = ORIGIN + slug;
+  const graph = [
+    { '@type': 'WebSite', '@id': ORIGIN + '/#website', url: ORIGIN + '/', name: NAME, inLanguage: 'th' },
+    { '@type': 'WebPage', '@id': url + '#page', url, name: title, description: desc, inLanguage: 'th', isPartOf: { '@id': ORIGIN + '/#website' }, dateModified: UPDATED },
+  ];
+  if (appName) graph.push({ '@type': 'WebApplication', '@id': url + '#app', name: appName, url, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', inLanguage: 'th', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'THB' } });
+  if (faqs.length) graph.push({ '@type': 'FAQPage', '@id': url + '#faq', mainEntity: faqs.map(([q, a]) => ({ '@type': 'Question', name: strip(q), acceptedAnswer: { '@type': 'Answer', text: strip(a) } })) });
+  if (slug !== '/') graph.push({ '@type': 'BreadcrumbList', '@id': url + '#breadcrumb', itemListElement: [{ '@type': 'ListItem', position: 1, name: NAME, item: ORIGIN + '/' }, { '@type': 'ListItem', position: 2, name: h1, item: url }] });
+  const nav = NAV.map(([h, t]) => `<a href="${h}"${h === slug ? ' aria-current="page"' : ''}>${t}</a>`).join('');
+  return `<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title><meta name="description" content="${desc}"><link rel="canonical" href="${url}">
+<meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${url}"><meta property="og:type" content="website"><meta property="og:locale" content="th_TH"><meta property="og:site_name" content="${NAME}"><meta property="og:image" content="${ORIGIN}/og.png">
+<meta name="theme-color" content="#16181d"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css?v=${V}">
+<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })}</script>
+</head><body data-page="${page}">
+<header class="top"><div class="wrap"><a class="brand" href="/"><span class="bolt" aria-hidden="true">ϟ</span>${NAME}</a></div></header>
+<nav class="tabs" aria-label="เครื่องคำนวณ"><div class="wrap">${nav}</div></nav>
+<main class="wrap"><h1>${h1}</h1>
+${body}
+${faqs.length ? faqBlock(faqs) : ''}
+${AD}
+</main>
+<footer><div class="wrap">ค่าไฟเท่าไร · เครื่องคำนวณค่าไฟฟรี ใช้ได้ทั้ง กฟน. (MEA) และ กฟภ. (PEA) ตัวเลขเป็นค่าประมาณจากตารางอัตราที่ประกาศ บิลจริงอาจต่างกันไม่กี่สตางค์จากการปัดเศษ เว็บนี้ไม่ใช่ของการไฟฟ้า · <a href="/about/">ที่มาของตัวเลข</a> · อัปเดต ${UPDATED_TH}</div></footer>
+${app ? `<script src="/tariff.js?v=${V}"></script><script src="/app.js?v=${V}"></script>` : ''}
+</body></html>
+`;
+}
+
+/* ---------- computed tables ---------- */
+const quick = [50, 100, 150, 200, 250, 300, 400, 500, 600, 800, 1000];
+function oldTotal(u) {
+  const small = u <= 150, e = K.r2(K.tiered(u, small ? T.old11 : T.old12).total), base = K.r2(e + (small ? 8.19 : 24.62)), ft = K.r2(u * T.ftNow.satang / 100);
+  return K.r2(base + ft + K.r2((base + ft) * T.vat));
+}
+const quickTable = '<div class="tbl"><table><thead><tr><th class="n">ใช้ไฟ (หน่วย)</th><th>อัตรา</th><th class="n">ค่าไฟรวม (บาท)</th><th class="n">เฉลี่ย/หน่วย</th><th class="n">หน่วยถัดไป</th></tr></thead><tbody>' +
+  quick.map((u) => { const b = K.bill({ units: u }); return `<tr><td class="n"><a href="/?u=${u}">${f0(u)}</a></td><td>${b.rate.code}</td><td class="n">${f2(b.total)}</td><td class="n">${f2(b.perUnit)}</td><td class="n">${f2(b.nextUnit)}</td></tr>`; }).join('') +
+  '</tbody></table></div>';
+
+const tierTable = (tiers, svc) => '<div class="tbl"><table><thead><tr><th>หน่วยที่</th><th class="n">บาท/หน่วย</th></tr></thead><tbody>' +
+  (() => { let prev = 0; return tiers.map(([top, r]) => { const s = `<tr><td>${prev + 1}${top === Infinity ? ' ขึ้นไป' : '–' + top}</td><td class="n">${r.toFixed(4)}</td></tr>`; prev = top; return s; }).join(''); })() +
+  `<tr><td>ค่าบริการรายเดือน</td><td class="n">${svc.toFixed(2)} บาท</td></tr></tbody></table></div>`;
+
+/* ---------- pages ---------- */
+const pages = [];
+
+pages.push(page({
+  slug: '/', page: 'bill', appName: 'เครื่องคำนวณค่าไฟ อัตราใหม่ 2570',
+  title: 'คำนวณค่าไฟ 2570 อัตราใหม่ กฟน. กฟภ. (Ft 16.23) | ค่าไฟเท่าไร',
+  desc: 'กรอกหน่วยจากบิล รู้ค่าไฟทันที แยกทุกขั้นบันได ค่าบริการ Ft และ VAT ตามอัตราใหม่ที่ใช้ตั้งแต่บิล ก.ย. 2569 และค่า Ft งวด ม.ค.–เม.ย. 2570 ใช้ได้ทั้งการไฟฟ้านครหลวงและส่วนภูมิภาค',
+  h1: 'คำนวณค่าไฟ 2570 (อัตราใหม่)',
+  body: `<p class="lead">กรอกจำนวนหน่วยจากบิลหรือมิเตอร์ ระบบจะคิดตามตารางอัตราค่าไฟบ้านอยู่อาศัยชุดใหม่ ใช้ได้ทั้ง กฟน. และ กฟภ. เพราะใช้อัตราเดียวกันทั้งประเทศ</p>
+<span class="badge">อัตราใหม่ ตั้งแต่บิล ก.ย. 2569</span><span class="badge">Ft ม.ค.–เม.ย. 2570 = ${T.ftNow.satang} สต./หน่วย</span>
+<div class="card"><label for="units">ใช้ไฟกี่หน่วย (kWh) <span class="hint">ดูช่อง "จำนวนหน่วย" ในบิล</span></label><input id="units" type="number" inputmode="numeric" min="0" value="300">
+<div class="row"><div><label for="type">อัตราในบิล</label><select id="type"><option value="auto">ไม่แน่ใจ (เลือกให้ตามหน่วย)</option><option value="1.1">1.1 / 1.1.1 ไม่เกิน 150 หน่วย</option><option value="1.2">1.2 / 1.1.2 เกิน 150 หน่วย</option></select></div><div>${ftSelect}</div></div></div>
+<div class="card result" id="out" aria-live="polite"></div>
+<div id="rows"></div>
+<p class="callout" id="oldnew"></p>
+<h2>ค่าไฟตามจำนวนหน่วย (ตารางสำเร็จ)</h2>
+<p>คิดด้วยอัตราใหม่ Ft ${T.ftNow.satang} สตางค์ รวม VAT 7% แล้ว "หน่วยถัดไป" คือราคาของหน่วยที่ใช้เพิ่ม ซึ่งสูงกว่าค่าเฉลี่ยเสมอเมื่อใช้เกิน 200 หน่วย</p>
+${quickTable}
+<h2>บิลค่าไฟคิดอย่างไร</h2>
+<ol><li><b>ค่าพลังงานไฟฟ้า</b> คิดเป็นขั้นบันได หน่วยแรก ๆ ถูก หน่วยหลัง ๆ แพง ตั้งแต่บิล ก.ย. 2569 หน่วยที่ 1–200 ราคา 3.0000 บาท หน่วยที่ 201–400 ราคา 4.1584 บาท และตั้งแต่หน่วยที่ 401 ราคา 4.3583 บาท (อัตรา 1.1 มีขั้นถูกกว่าใน 25 หน่วยแรก)</li>
+<li><b>ค่าบริการรายเดือน</b> 8.19 บาท (อัตรา 1.1) หรือ 24.62 บาท (อัตรา 1.2)</li>
+<li><b>ค่า Ft</b> จำนวนหน่วย × ${T.ftNow.satang} สตางค์ (งวด ม.ค.–เม.ย. 2570)</li>
+<li><b>VAT 7%</b> ของข้อ 1–3 รวมกัน</li></ol>
+<p>ดูตารางทุกขั้นและอัตราเดิมเทียบใหม่ได้ที่ <a href="/rates/">ค่าไฟหน่วยละกี่บาท</a></p>
+${srcList(['pea', 'mea', 'meaNew', 'meaFt', 'erc'])}`,
+  faqs: [
+    ['ค่าไฟหน่วยละกี่บาทในปี 2570?', `ไม่มีราคาเดียว บ้านที่ใช้ 300 หน่วยจ่ายเฉลี่ยราว ${f2(K.bill({ units: 300 }).perUnit)} บาทต่อหน่วย (รวม Ft และ VAT) แต่หน่วยที่ 201–400 แต่ละหน่วยราคา ${f2(K.bill({ units: 300 }).nextUnit)} บาท และตั้งแต่หน่วยที่ 401 ราคา ${f2(K.bill({ units: 500 }).nextUnit)} บาท ตัวเลข 3.86 บาทที่เห็นในข่าวเป็นค่าเฉลี่ยทั้งประเทศก่อน VAT ไม่ใช่ราคาที่บ้านคุณจ่าย`],
+    ['อัตรา 1.1 กับ 1.2 ต่างกันอย่างไร บ้านฉันเป็นแบบไหน?', 'ดูที่บิล ตาม กฟภ. ถ้ามิเตอร์ไม่เกิน 5 แอมป์จะอยู่อัตรา 1.1.1 (กฟน. เรียก 1.1) จนกว่าจะใช้เกิน 150 หน่วยติดกัน 3 เดือน ถ้ามิเตอร์ใหญ่กว่า 5 แอมป์ (เช่น 15(45) แอมป์) จะอยู่ 1.1.2 (กฟน. เรียก 1.2) เสมอ ถ้าไม่แน่ใจ ให้เลือก "ไม่แน่ใจ" ระบบจะใช้ 1.1 เมื่อไม่เกิน 150 หน่วย'],
+    ['ทำไมผลคำนวณไม่ตรงกับบิลเป๊ะ?', 'การไฟฟ้าปัดเศษแต่ละรายการเป็นสตางค์ และบางเดือนมีส่วนลดหรือรายการพิเศษ ผลจึงอาจต่างกันไม่กี่สตางค์ ถ้าต่างเป็นหลักบาท ให้ตรวจว่าเลือกอัตรา (1.1/1.2) และงวด Ft ตรงกับบิลหรือไม่'],
+    ['ค่า Ft คืออะไร เปลี่ยนเมื่อไร?', 'ค่า Ft คือค่าไฟฟ้าผันแปรตามต้นทุนเชื้อเพลิง คณะกรรมการกำกับกิจการพลังงาน (กกพ.) ทบทวนทุก 4 เดือน งวด ม.ค.–เม.ย. 2570 บ้านอยู่อาศัยจ่าย 16.23 สตางค์ต่อหน่วย เท่างวดก่อน เราจะอัปเดตเมื่อ กกพ. ประกาศงวด พ.ค.–ส.ค. 2570'],
+    ['ใช้กับ กฟน. และ กฟภ. ได้ไหม?', 'ได้ ประเภทบ้านอยู่อาศัยใช้อัตราเดียวกันทั้งสองการไฟฟ้า ต่างกันแค่ชื่อรหัส (กฟน. 1.1/1.2/1.3 TOU, กฟภ. 1.1.1/1.1.2/1.2 TOU)'],
+    ['ไฟฟรี 50 หน่วยยังมีไหม?', 'มีสำหรับผู้ถือบัตรสวัสดิการแห่งรัฐที่ลงทะเบียนขอสิทธิกับการไฟฟ้า อยู่ในอัตรา 1.1 และใช้ไม่เกิน 50 หน่วยต่อเดือนติดต่อกันอย่างน้อย 3 เดือน เครื่องคำนวณนี้ไม่ได้หักสิทธินี้'],
+  ],
+}));
+
+/* air */
+const airRows = [9000, 12000, 18000, 24000];
+const airTable = (seer) => '<div class="tbl"><table><thead><tr><th>ขนาดแอร์</th><th class="n">4 ชม./วัน</th><th class="n">8 ชม./วัน</th><th class="n">12 ชม./วัน</th></tr></thead><tbody>' +
+  airRows.map((btu) => '<tr><td>' + btu.toLocaleString('th-TH') + ' BTU</td>' + [4, 8, 12].map((h) => { const k = Math.round(K.kwh(K.airWatts(btu, seer), h, 30)); return `<td class="n">${f0(K.addOn(250, k, 'auto').extra)}</td>`; }).join('') + '</tr>').join('') +
+  '</tbody></table></div>';
+pages.push(page({
+  slug: '/air/', page: 'air', appName: 'คำนวณค่าไฟแอร์ต่อเดือน',
+  title: 'ค่าไฟแอร์ต่อเดือน 9000 / 12000 / 18000 BTU คิดตามอัตราใหม่ 2570 | ค่าไฟเท่าไร',
+  desc: 'แอร์ 12000 BTU เปิดวันละ 8 ชั่วโมง เพิ่มค่าไฟเดือนละเท่าไร คิดจาก BTU และค่า SEER บนฉลากเบอร์ 5 ตามขั้นค่าไฟของบ้านคุณจริง ไม่ใช่ราคาเหมาหน่วยละ 4 บาท',
+  h1: 'ค่าไฟแอร์ต่อเดือน เปิดแอร์แล้วบิลเพิ่มเท่าไร',
+  body: `<p class="lead">หน่วยไฟของแอร์ไปต่อท้ายไฟที่บ้านใช้อยู่แล้ว จึงมักตกในขั้นราคาแพง (4.1584 บาทขึ้นไปก่อน Ft และ VAT) เครื่องนี้คิดส่วนที่บิลเพิ่มขึ้นจริง</p>
+<div class="card"><div class="row"><div><label for="btu">ขนาดแอร์ (BTU)</label><input id="btu" type="number" inputmode="numeric" value="12000"></div>
+<div><label for="kind">ระบบ</label><select id="kind"><option value="inv">อินเวอร์เตอร์</option><option value="fix">ธรรมดา (Fixed speed)</option></select></div></div>
+<div class="row"><div><label for="seer">ค่า SEER บนฉลาก <span class="hint">ตัวอย่าง 20</span></label><input id="seer" type="number" inputmode="decimal" value="20"></div>
+<div><label for="load">แอร์ทำงานหนักแค่ไหน</label><select id="load"><option value="100">เต็มกำลังตลอด (คิดเผื่อ)</option><option value="75">ค่อนข้างหนัก 75%</option><option value="50">ห้องเย็นแล้ว เบาลง 50%</option></select></div></div>
+<div class="row3"><div><label for="hours">ชม./วัน</label><input id="hours" type="number" inputmode="decimal" value="8"></div><div><label for="days">วัน/เดือน</label><input id="days" type="number" inputmode="numeric" value="30"></div><div><label for="base">บ้านใช้ไฟอื่น (หน่วย)</label><input id="base" type="number" inputmode="numeric" value="250"></div></div>
+${ftSelect}</div>
+<div class="card result" id="out" aria-live="polite"></div>
+<h2>วิธีคิด</h2>
+<p>ค่า SEER บนฉลากประหยัดไฟเบอร์ 5 บอกว่าแอร์ให้ความเย็นกี่ BTU ต่อไฟ 1 วัตต์-ชั่วโมงตลอดฤดู กำลังไฟเฉลี่ยจึงประมาณ <b>BTU ÷ SEER</b> เช่น 12,000 ÷ 20 = 600 วัตต์ เปิด 8 ชั่วโมง 30 วัน = 144 หน่วย</p>
+<p>จากนั้นเราคิดบิลทั้งบ้าน 2 ครั้ง คือก่อนและหลังเพิ่ม 144 หน่วย ส่วนต่างคือค่าไฟแอร์ บ้านที่ใช้อยู่แล้ว 250 หน่วย หน่วยของแอร์จะอยู่ในขั้น 201–400 ทั้งหมด จ่ายหน่วยละราว ${f2(K.bill({ units: 300 }).nextUnit)} บาท</p>
+<p class="callout">ตัวเลข "เต็มกำลังตลอด" สมมติว่าแอร์ทำความเย็นเต็มขนาดทุกชั่วโมงที่เปิด แอร์อินเวอร์เตอร์ในห้องที่เย็นแล้วมักกินไฟน้อยกว่านี้ ส่วนห้องโดนแดด ตั้ง 20–22 องศา หรือแอร์สกปรก จะกินไฟมากขึ้น วิธีรู้ค่าจริงคือจดมิเตอร์ก่อนและหลังเปิดแอร์ 1 คืน</p>
+<h2>ตารางค่าไฟแอร์ต่อเดือน (บ้านใช้ไฟอื่น 250 หน่วย)</h2>
+<h3>อินเวอร์เตอร์ SEER 20 (คิดเต็มกำลัง)</h3>${airTable(20)}
+<h3>ระบบธรรมดา SEER 13 (คิดเต็มกำลัง)</h3>${airTable(13)}
+<p class="src">หน่วย: บาทต่อเดือน 30 วัน อัตราใหม่ Ft ${T.ftNow.satang} สต. รวม VAT ค่า SEER ในตารางเป็นค่าตัวอย่าง ใช้ค่าบนฉลากเครื่องคุณจะแม่นกว่า</p>
+${srcList(['pea', 'mea', 'meaFt'])}`,
+  faqs: [
+    ['แอร์ 12000 BTU กินไฟเดือนละกี่บาท?', `ถ้าเป็นอินเวอร์เตอร์ SEER 20 เปิดวันละ 8 ชั่วโมง ในบ้านที่ใช้ไฟอื่น 250 หน่วย บิลจะเพิ่มราว ${f0(K.addOn(250, 144, 'auto').extra)} บาทต่อเดือนเมื่อคิดเต็มกำลัง ถ้าห้องเย็นแล้วแอร์ทำงานราวครึ่งกำลัง จะเหลือราว ${f0(K.addOn(250, 72, 'auto').extra)} บาท`],
+    ['แอร์ 12000 BTU กินไฟกี่วัตต์?', 'ประมาณ BTU ÷ SEER เช่น SEER 20 ได้ราว 600 วัตต์ SEER 13 ราว 920 วัตต์ ตัวเลขบนฉลากของแต่ละรุ่นต่างกัน ให้ดูค่า SEER บนฉลากเบอร์ 5 ของเครื่องคุณ'],
+    ['ทำไมไม่คิดหน่วยละ 4 บาทเหมือนเว็บอื่น?', 'เพราะราคาต่อหน่วยขึ้นกับว่าบ้านใช้ไฟรวมเท่าไร หน่วยที่แอร์เพิ่มมักตกในขั้น 201–400 หรือเกิน 400 ซึ่งรวม Ft และ VAT แล้วราว 4.62–4.84 บาท ส่วนบ้านที่ใช้น้อยมากจะถูกกว่านี้'],
+    ['เปิดแอร์ชั่วโมงละกี่บาท?', 'แอร์ 12000 BTU SEER 20 ใช้ไฟราว 0.6 หน่วยต่อชั่วโมงเมื่อทำงานเต็มกำลัง คิดเป็นราว 2.8 บาทต่อชั่วโมงในขั้นราคา 201–400 หน่วย'],
+  ],
+}));
+
+/* appliances */
+pages.push(page({
+  slug: '/appliances/', page: 'appliances', appName: 'คำนวณค่าไฟเครื่องใช้ไฟฟ้า',
+  title: 'คำนวณค่าไฟเครื่องใช้ไฟฟ้าทีละเครื่อง ตู้เย็น ทีวี เครื่องทำน้ำอุ่น (อัตรา 2570) | ค่าไฟเท่าไร',
+  desc: 'ใส่วัตต์และชั่วโมงใช้งานของเครื่องใช้ไฟฟ้าในบ้าน ดูว่าเดือนละกี่หน่วย บิลรวมเท่าไร และถ้าเลิกใช้เครื่องไหนจะประหยัดได้กี่บาท คิดตามขั้นค่าไฟจริง',
+  h1: 'ค่าไฟเครื่องใช้ไฟฟ้า ทีละเครื่อง',
+  body: `<p class="lead">หาว่าเครื่องไหนกินเงินที่สุด ใส่วัตต์ (ดูป้ายหลังเครื่อง) และชั่วโมงที่เปิดต่อวัน ตัวเลขที่ใส่ไว้เป็นค่าตัวอย่าง แก้ให้ตรงกับบ้านคุณได้</p>
+<div class="card"><select id="preset" aria-label="เพิ่มเครื่องใช้ไฟฟ้า"></select><div id="list"></div>
+<div class="row3"><div><label for="other">ไฟส่วนอื่น (หน่วย)</label><input id="other" type="number" inputmode="numeric" value="0"></div><div><label for="days">วัน/เดือน</label><input id="days" type="number" inputmode="numeric" value="30"></div><div><label for="type">อัตรา</label><select id="type"><option value="auto">ตามหน่วย</option><option value="1.1">1.1</option><option value="1.2">1.2</option></select></div></div>
+${ftSelect}</div>
+<div class="card result" id="out" aria-live="polite"></div>
+<h2>อ่านผลอย่างไร</h2>
+<p>"ถ้าเลิกใช้ ประหยัด" คือบิลทั้งบ้านลดลงเท่าไรถ้าไม่มีเครื่องนั้น ซึ่งแม่นกว่าการคูณหน่วยกับราคาเฉลี่ย เพราะหน่วยที่ตัดออกเป็นหน่วยแพงที่สุดของเดือน</p>
+<p class="callout">ตู้เย็นไม่ได้กินไฟเต็มวัตต์ตลอด 24 ชั่วโมง ให้ใช้ค่า kWh/ปี บนฉลากเบอร์ 5 หาร 8.76 จะได้วัตต์เฉลี่ย (เช่น 300 kWh/ปี ≈ 34 วัตต์) เครื่องที่มีมอเตอร์หรือฮีตเตอร์ตัดต่อ เช่นเครื่องทำน้ำอุ่นและเตารีด ก็กินไฟน้อยกว่าวัตต์บนป้ายเล็กน้อย</p>
+<h2>สูตร</h2><p>หน่วยต่อเดือน = วัตต์ × จำนวนเครื่อง × ชั่วโมงต่อวัน × วันต่อเดือน ÷ 1,000</p>
+${srcList(['pea', 'mea', 'meaFt'])}`,
+  faqs: [
+    ['เครื่องทำน้ำอุ่นกินไฟเดือนละเท่าไร?', `เครื่อง 4,500 วัตต์ อาบวันละ 18 นาที (0.3 ชม.) ใช้ราว 40 หน่วยต่อเดือน ในบ้านที่ใช้ไฟ 300 หน่วย บิลจะเพิ่มราว ${f0(K.addOn(300, 40, 'auto').extra)} บาท`],
+    ['ตู้เย็นกินไฟเดือนละกี่บาท?', `ตู้เย็นที่ฉลากระบุ 300 kWh/ปี ใช้ราว 25 หน่วยต่อเดือน ถ้าบ้านใช้ไฟ 300 หน่วย ตู้เย็นนี้คิดเป็นราว ${f0(K.addOn(275, 25, 'auto').extra)} บาทต่อเดือน`],
+    ['วัตต์ดูได้จากไหน?', 'ดูป้ายพิกัดหลังเครื่องหรือใต้เครื่อง (W หรือ วัตต์) ถ้าบอกเป็นแอมป์ ให้คูณ 220 โวลต์ ถ้าอยากได้ค่าจริงใช้ปลั๊กวัดไฟ'],
+  ],
+}));
+
+/* TOU */
+const touTable = '<div class="tbl"><table><thead><tr><th class="n">ใช้ไฟ/เดือน</th><th class="n">ต้องใช้ช่วง Off Peak อย่างน้อย</th></tr></thead><tbody>' +
+  [200, 300, 400, 500, 800, 1000, 1500].map((u) => { const s = K.touBreakEven(u); return `<tr><td class="n">${f0(u)} หน่วย</td><td class="n">${s == null ? '—' : Math.ceil(s * 100) + '%'}</td></tr>`; }).join('') + '</tbody></table></div>';
+const offU = K.billTou({ peak: 0, off: 1 }).offUnit, peakU = K.billTou({ peak: 1, off: 0 }).peakUnit;
+pages.push(page({
+  slug: '/tou/', page: 'tou', appName: 'คำนวณมิเตอร์ TOU คุ้มไหม',
+  title: 'มิเตอร์ TOU คุ้มไหม? คำนวณเทียบค่าไฟ TOU กับอัตราปกติ 2570 | ค่าไฟเท่าไร',
+  desc: 'ใส่หน่วยไฟต่อเดือนและสัดส่วนที่ใช้ช่วง Off Peak (22.00–09.00 และเสาร์อาทิตย์) ดูทันทีว่า TOU ถูกหรือแพงกว่าอัตราปกติกี่บาท พร้อมจุดคุ้มทุนตามอัตราใหม่ 2570',
+  h1: 'มิเตอร์ TOU คุ้มไหม',
+  body: `<p class="lead">TOU คิดหน่วยละ <span class="peak">${f2(peakU)} บาท</span> ช่วง Peak และ <span class="off">${f2(offU)} บาท</span> ช่วง Off Peak (รวม Ft และ VAT) ส่วนอัตราปกติจ่ายราว 3.37–4.84 บาท จะคุ้มหรือไม่ขึ้นกับว่าใช้ไฟตอนไหน</p>
+<div class="card"><label for="units">ใช้ไฟทั้งเดือน (หน่วย)</label><input id="units" type="number" inputmode="numeric" value="500">
+<label for="share">ใช้ไฟช่วง Off Peak กี่ % <span class="hint" id="shareval"></span></label><input id="share" type="range" min="0" max="100" step="1" value="60">
+<div class="row"><div><label for="meter">ค่าเปลี่ยนมิเตอร์ (บาท) <span class="hint">ไม่บังคับ</span></label><input id="meter" type="number" inputmode="numeric" placeholder="ถามการไฟฟ้าในพื้นที่"></div><div>${ftSelect}</div></div></div>
+<div class="card result" id="out" aria-live="polite"></div>
+<h2>ช่วงเวลา Peak / Off Peak</h2>
+<ul><li><span class="peak">Peak</span>: 09.00–22.00 น. วันจันทร์–ศุกร์</li><li><span class="off">Off Peak</span>: 22.00–09.00 น. วันจันทร์–ศุกร์ และทั้งวันของวันเสาร์ อาทิตย์ วันแรงงาน และวันหยุดราชการปกติ (ไม่รวมวันพืชมงคลและวันหยุดชดเชย)</li></ul>
+<p>สัปดาห์หนึ่งมี 168 ชั่วโมง เป็น Off Peak 103 ชั่วโมง (61%) ถ้าบ้านใช้ไฟสม่ำเสมอทั้งวันจะได้ Off Peak ราว 61% ซึ่งยังไม่คุ้มสำหรับบ้านส่วนใหญ่ บ้านที่คุ้มคือบ้านที่ย้ายโหลดใหญ่ไปกลางคืนหรือวันหยุด เช่นชาร์จรถไฟฟ้าตอนดึก</p>
+<h2>จุดคุ้มทุนตามปริมาณการใช้ไฟ</h2>
+<p>ต้องใช้ไฟช่วง Off Peak อย่างน้อยกี่ % ของทั้งเดือน TOU จึงถูกกว่าอัตราปกติ (ยังไม่รวมค่ามิเตอร์)</p>
+${touTable}
+<p class="callout">TOU เป็นอัตราเลือก ต้องจ่ายค่ามิเตอร์ตามที่การไฟฟ้ากำหนด และตาม กฟภ. ต้องใช้อย่างน้อย 12 เดือนก่อนขอกลับอัตราปกติ บทความของ KTC ประมาณค่าเปลี่ยนมิเตอร์ไว้ราว 700 บาทบวกค่ามิเตอร์ราว 6,000 บาท ตัวเลขจริงให้ถามการไฟฟ้าในพื้นที่</p>
+${srcList(['pea', 'mea', 'meaFt', 'ktc'])}`,
+  faqs: [
+    ['TOU หน่วยละกี่บาท?', `ช่วง Peak 5.7982 บาท ช่วง Off Peak 2.6369 บาท บวก Ft 16.23 สตางค์และ VAT 7% เป็น ${f2(peakU)} และ ${f2(offU)} บาทต่อหน่วย ค่าบริการ 24.62 บาทต่อเดือน (บ้านแรงดันต่ำกว่า 12 kV ของ กฟน. หรือต่ำกว่า 22 kV ของ กฟภ.)`],
+    ['บ้านแบบไหนเปลี่ยน TOU แล้วคุ้ม?', 'บ้านที่ใช้ไฟช่วง Off Peak มากกว่าราว 60–75% ของทั้งเดือน เช่นชาร์จรถไฟฟ้าทุกคืน คนทำงานนอกบ้านช่วงกลางวัน หรือบ้านที่มีโซลาร์เซลล์ผลิตไฟช่วงกลางวัน ใช้เครื่องด้านบนใส่ตัวเลขของบ้านคุณ'],
+    ['Off Peak 61% มาจากไหน?', 'สัปดาห์มี 168 ชั่วโมง วันจันทร์–ศุกร์มีช่วง Off Peak วันละ 11 ชั่วโมง (55 ชั่วโมง) บวกเสาร์อาทิตย์ 48 ชั่วโมง รวม 103 ชั่วโมง = 61% ถ้าใช้ไฟเท่ากันทุกชั่วโมงจะได้สัดส่วนนี้'],
+  ],
+}));
+
+/* EV */
+pages.push(page({
+  slug: '/ev/', page: 'ev', appName: 'คำนวณค่าไฟชาร์จรถไฟฟ้าที่บ้าน',
+  title: 'ชาร์จรถไฟฟ้าที่บ้าน ค่าไฟเดือนละเท่าไร (อัตรา 2570 ปกติ vs TOU) | ค่าไฟเท่าไร',
+  desc: 'ใส่ระยะทางต่อเดือนและอัตราสิ้นเปลืองของรถ ดูค่าไฟชาร์จรถ EV ที่บ้าน ต่อเดือนและต่อกิโลเมตร ทั้งอัตราปกติและ TOU ช่วง Off Peak เทียบรถน้ำมันได้',
+  h1: 'ค่าไฟชาร์จรถไฟฟ้าที่บ้าน',
+  body: `<p class="lead">ไฟที่ชาร์จรถไปต่อท้ายไฟบ้าน ราคาต่อหน่วยจึงขึ้นกับว่าบ้านใช้ไฟอยู่แล้วเท่าไร เครื่องนี้คิดส่วนที่บิลเพิ่มขึ้นจริง และเทียบกับการชาร์จช่วง Off Peak ของมิเตอร์ TOU</p>
+<div class="card"><div class="row"><div><label for="km">วิ่งเดือนละ (กม.)</label><input id="km" type="number" inputmode="numeric" value="1500"></div><div><label for="eff">รถใช้ไฟ (kWh/100 กม.) <span class="hint">ดูในแอปรถ</span></label><input id="eff" type="number" inputmode="decimal" value="15"></div></div>
+<div class="row"><div><label for="loss">สูญเสียตอนชาร์จ (%)</label><input id="loss" type="number" inputmode="numeric" value="10"></div><div><label for="base">บ้านใช้ไฟอื่น (หน่วย)</label><input id="base" type="number" inputmode="numeric" value="300"></div></div>
+<div class="row"><div><label for="fuel">ราคาน้ำมัน (บาท/ลิตร) <span class="hint">ถ้าจะเทียบ</span></label><input id="fuel" type="number" inputmode="decimal" placeholder="เช่น ราคาวันนี้"></div><div><label for="kml">รถน้ำมันวิ่งได้ (กม./ลิตร)</label><input id="kml" type="number" inputmode="decimal" placeholder="เช่น 14"></div></div>
+${ftSelect}</div>
+<div class="card result" id="out" aria-live="polite"></div>
+<h2>วิธีคิด</h2>
+<p>หน่วยไฟจากปลั๊ก = กม. × kWh ต่อ 100 กม. ÷ 100 ÷ (1 − % สูญเสีย) แล้วคิดบิลบ้านก่อนและหลังเพิ่มหน่วยนี้ ส่วนต่างคือค่าชาร์จ ค่า "15 kWh/100 กม." และ "สูญเสีย 10%" เป็นค่าตัวอย่าง ให้ใช้ตัวเลขจากแอปรถและเครื่องชาร์จของคุณ</p>
+<p>ถ้าเปลี่ยนเป็นมิเตอร์ TOU แล้วชาร์จช่วง Off Peak จ่ายหน่วยละ ${f2(offU)} บาท แต่ไฟส่วนอื่นของบ้านที่ใช้ช่วงกลางวันวันธรรมดาจะแพงขึ้นเป็น ${f2(peakU)} บาท ต้องคิดทั้งบ้านที่ <a href="/tou/">หน้า TOU คุ้มไหม</a></p>
+${srcList(['pea', 'mea', 'meaFt'])}`,
+  faqs: [
+    ['ชาร์จรถไฟฟ้าที่บ้านเดือนละกี่บาท?', `ถ้าวิ่ง 1,500 กม. รถใช้ไฟ 15 kWh/100 กม. สูญเสีย 10% จะใช้ไฟราว 250 หน่วย ในบ้านที่ใช้ไฟอยู่แล้ว 300 หน่วย บิลจะเพิ่มราว ${f0(K.addOn(300, 250, 'auto').extra)} บาท ถ้ามิเตอร์ TOU และชาร์จช่วง Off Peak ค่าชาร์จส่วนนี้ราว ${f0(250 * offU)} บาท`],
+    ['ชาร์จรถ EV ต่อกิโลเมตรกี่บาท?', `ตัวอย่างข้างบนคิดเป็นราว ${f2(K.addOn(300, 250, 'auto').extra / 1500)} บาทต่อกิโลเมตรด้วยอัตราปกติ และราว ${f2(250 * offU / 1500)} บาทต่อกิโลเมตรเมื่อชาร์จ Off Peak ด้วย TOU`],
+  ],
+}));
+
+/* rates */
+const levels = [50, 100, 150, 200, 300, 400, 500, 800, 1000];
+const levelTable = '<div class="tbl"><table><thead><tr><th class="n">ใช้ไฟ (หน่วย)</th><th class="n">บิลรวม</th><th class="n">เฉลี่ย/หน่วย</th><th class="n">หน่วยถัดไป</th><th class="n">อัตราเดิม</th></tr></thead><tbody>' +
+  levels.map((u) => { const b = K.bill({ units: u }); return `<tr><td class="n">${f0(u)}</td><td class="n">${f2(b.total)}</td><td class="n">${f2(b.perUnit)}</td><td class="n">${f2(b.nextUnit)}</td><td class="n">${f2(oldTotal(u))}</td></tr>`; }).join('') + '</tbody></table></div>';
+pages.push(page({
+  slug: '/rates/', page: 'rates', app: false,
+  title: 'ค่าไฟหน่วยละกี่บาท 2570 ตารางอัตราค่าไฟบ้านใหม่ + ค่า Ft ล่าสุด | ค่าไฟเท่าไร',
+  desc: 'ตารางอัตราค่าไฟบ้านอยู่อาศัยชุดใหม่ (ตั้งแต่บิล ก.ย. 2569) เทียบอัตราเดิม ค่า Ft ม.ค.–เม.ย. 2570 = 16.23 สตางค์ อัตรา TOU และราคาต่อหน่วยจริงที่ระดับการใช้ไฟต่าง ๆ',
+  h1: 'ค่าไฟหน่วยละกี่บาท (2570)',
+  body: `<p class="lead">คำตอบสั้น: บ้านที่ใช้ 200–400 หน่วย จ่ายหน่วยที่เพิ่มขึ้นหน่วยละ <b>${f2(K.bill({ units: 300 }).nextUnit)} บาท</b> เกิน 400 หน่วยจ่าย <b>${f2(K.bill({ units: 500 }).nextUnit)} บาท</b> (รวม Ft และ VAT) ส่วน "3.86 บาท" ในข่าวคือค่าเฉลี่ยทั้งประเทศก่อน VAT</p>
+<span class="badge">ใช้ตั้งแต่บิล ก.ย. 2569</span><span class="badge">กกพ. มีมติ 5 ส.ค. 2569</span>
+<h2>ราคาต่อหน่วยที่บ้านจ่ายจริง</h2>
+<p>อัตราอัตโนมัติตามหน่วย (1.1 ถ้าไม่เกิน 150) Ft ${T.ftNow.satang} สต. รวม VAT 7% · "อัตราเดิม" คือบิลเดียวกันถ้ายังใช้ตารางก่อน ก.ย. 2569</p>
+${levelTable}
+<h2>อัตรา 1.2 (กฟภ. 1.1.2): ใช้เกิน 150 หน่วย/เดือน</h2>
+${tierTable(T.r12.tiers, T.r12.service)}
+<h2>อัตรา 1.1 (กฟภ. 1.1.1): ใช้ไม่เกิน 150 หน่วย/เดือน</h2>
+${tierTable(T.r11.tiers, T.r11.service)}
+<h2>อัตราเดิม (ก่อนบิล ก.ย. 2569) เพื่อเทียบ</h2>
+<div class="row"><div><h3>เดิม 1.1</h3>${tierTable(T.old11, 8.19)}</div><div><h3>เดิม 1.2</h3>${tierTable(T.old12, 24.62)}</div></div>
+<h2>อัตรา TOU บ้านอยู่อาศัย</h2>
+<div class="tbl"><table><thead><tr><th></th><th class="n">บาท/หน่วย</th><th class="n">รวม Ft+VAT</th></tr></thead><tbody>
+<tr><td class="peak">Peak (09.00–22.00 จ.–ศ.)</td><td class="n">5.7982</td><td class="n">${f2(peakU)}</td></tr>
+<tr><td class="off">Off Peak</td><td class="n">2.6369</td><td class="n">${f2(offU)}</td></tr>
+<tr><td>ค่าบริการรายเดือน</td><td class="n">24.62 บาท</td><td></td></tr></tbody></table></div>
+<p>ใช้กับ กฟน. 1.3.2 (แรงดันต่ำกว่า 12 kV) และ กฟภ. 1.2.2 (ต่ำกว่า 22 kV) · <a href="/tou/">TOU คุ้มไหม</a></p>
+<h2>ค่า Ft บ้านอยู่อาศัย</h2>
+<div class="tbl"><table><thead><tr><th>งวด</th><th class="n">สตางค์/หน่วย</th></tr></thead><tbody>${T.ftPeriods.map((p) => `<tr><td>${p.label}</td><td class="n">${p.satang.toFixed(2)}</td></tr>`).join('')}<tr><td>พ.ค.–ส.ค. 2569</td><td class="n">16.23</td></tr></tbody></table></div>
+<p class="src">งวด ม.ค.–เม.ย. 2570 กกพ. แยกค่า Ft เป็น 2 อัตรา: บ้านอยู่อาศัย กิจการขนาดเล็ก และสูบน้ำเพื่อการเกษตร (ประเภท 1, 2, 7) 16.23 สตางค์ ผู้ใช้ไฟประเภทอื่น 103.34 สตางค์</p>
+${srcList(['pea', 'peaNews', 'mea', 'meaNew', 'meaFt', 'erc', 'meaCalc'])}`,
+  faqs: [
+    ['ค่าไฟขึ้นหรือลงในปี 2570?', `สำหรับบ้านอยู่อาศัย งวด ม.ค.–เม.ย. 2570 ค่า Ft เท่าเดิมที่ 16.23 สตางค์ และตารางอัตราใหม่ที่เริ่มบิล ก.ย. 2569 ทำให้บิลส่วนใหญ่ลดลง เช่น 300 หน่วย จาก ${f2(oldTotal(300))} เหลือ ${f2(K.bill({ units: 300 }).total)} บาท ส่วนธุรกิจขนาดกลางขึ้นไปจ่าย Ft สูงขึ้นเป็น 103.34 สตางค์`],
+    ['3.86 บาทต่อหน่วยคืออะไร?', 'เป็นค่าไฟเฉลี่ยทั้งระบบที่ กกพ. ใช้สื่อสาร ยังไม่รวม VAT ไม่ใช่ราคาที่บ้านแต่ละหลังจ่ายต่อหน่วย บ้านที่ใช้น้อยจ่ายเฉลี่ยต่ำกว่านี้ บ้านที่ใช้มากจ่ายสูงกว่า'],
+  ],
+}));
+
+/* about */
+pages.push(page({
+  slug: '/about/', page: 'about', app: false,
+  title: 'ที่มาของตัวเลขและวิธีคิด | ค่าไฟเท่าไร',
+  desc: 'ค่าไฟเท่าไรคำนวณจากตารางอัตราค่าไฟฟ้าที่ กฟน. กฟภ. และ กกพ. ประกาศ อธิบายสูตร การปัดเศษ ข้อจำกัด และรอบการอัปเดตค่า Ft',
+  h1: 'ที่มาของตัวเลขและวิธีคิด',
+  body: `<p>ค่าไฟเท่าไรเป็นเว็บเครื่องคำนวณฟรี ไม่ใช่ของการไฟฟ้า ทุกตัวเลขมาจากเอกสารที่หน่วยงานประกาศ (ลิงก์ด้านล่าง) และคำนวณในเบราว์เซอร์ของคุณ ไม่มีการเก็บตัวเลขที่กรอก</p>
+<h2>สูตร</h2>
+<ol><li>ค่าพลังงานไฟฟ้า: คิดตามขั้นบันไดของอัตรา 1.1 หรือ 1.2 (หรือ Peak/Off Peak ของ TOU)</li><li>ค่าบริการรายเดือนตามอัตรา</li><li>ค่า Ft = หน่วย × ค่า Ft ของงวด</li><li>VAT 7% ของ (1+2+3)</li></ol>
+<p>เราปัดแต่ละรายการเป็นสตางค์ บิลจริงอาจต่างไม่กี่สตางค์ ส่วนเครื่องคิดค่าแอร์ เครื่องใช้ไฟฟ้า และรถไฟฟ้า ใช้วิธีคิดบิลทั้งบ้านก่อนและหลังเพิ่มหน่วย แล้วรายงานส่วนต่าง</p>
+<h2>สิ่งที่ยังไม่รวม</h2>
+<ul><li>สิทธิไฟฟรี 50 หน่วยของผู้ถือบัตรสวัสดิการแห่งรัฐ</li><li>ผู้ใช้ไฟประเภทธุรกิจ (ประเภท 2 ขึ้นไป)</li><li>ส่วนลดหรือมาตรการพิเศษเฉพาะเดือน</li><li>กรณีมิเตอร์อยู่ด้านแรงต่ำของหม้อแปลงของผู้ใช้เอง (TOU บวกหน่วยเพิ่ม 2%)</li></ul>
+<h2>การอัปเดต</h2>
+<p>กกพ. ทบทวนค่า Ft ทุก 4 เดือน เมื่อมีประกาศงวดใหม่หรืออัตราใหม่ เราจะแก้ตัวเลขและวันที่ด้านล่างของทุกหน้า ถ้าพบตัวเลขผิด แจ้งได้ที่ <a href="https://github.com/saranpol/kafai/issues" rel="noopener">GitHub ของเว็บนี้</a></p>
+<h2>ใครทำ</h2>
+<p>ทีมเล็กของ fa.fan ใช้ AI ช่วยเขียนโค้ดและข้อความ ตัวเลขทุกตัวตรวจกับเอกสารต้นทางและมีชุดทดสอบอัตโนมัติ โค้ดเปิดดูได้บน GitHub</p>
+${srcList(['pea', 'peaNews', 'mea', 'meaNew', 'meaFt', 'erc', 'meaCalc', 'ktc'])}`,
+}));
+
+/* ---------- write ---------- */
+const slugs = ['/', '/air/', '/appliances/', '/tou/', '/ev/', '/rates/', '/about/'];
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(OUT, { recursive: true });
+pages.forEach((html, i) => {
+  const dir = path.join(OUT, slugs[i]);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'index.html'), html);
+});
+for (const f of ['style.css', 'app.js', 'tariff.js', 'favicon.svg', 'og.png']) {
+  const p = path.join(__dirname, 'site', f);
+  if (fs.existsSync(p)) fs.copyFileSync(p, path.join(OUT, f));
+}
+fs.writeFileSync(path.join(OUT, 'CNAME'), 'kafai.fa.fan\n');
+fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
+fs.writeFileSync(path.join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml\n`);
+fs.writeFileSync(path.join(OUT, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + slugs.map((s) => `<url><loc>${ORIGIN}${s}</loc><lastmod>${UPDATED}</lastmod></url>`).join('') + '</urlset>\n');
+fs.writeFileSync(path.join(OUT, '404.html'), page({ slug: '/404', page: 'none', app: false, title: 'ไม่พบหน้านี้ | ค่าไฟเท่าไร', desc: 'ไม่พบหน้านี้', h1: 'ไม่พบหน้านี้', body: '<p><a href="/">กลับไปคำนวณค่าไฟ</a></p>' }).replace('<link rel="canonical" href="https://kafai.fa.fan/404">', '<meta name="robots" content="noindex">'));
+// keep Search Console verification files (google*.html) in site/
+for (const f of fs.readdirSync(path.join(__dirname, 'site'))) if (/^google.*\.html$/.test(f)) fs.copyFileSync(path.join(__dirname, 'site', f), path.join(OUT, f));
+console.log('built', slugs.length, 'pages →', OUT);

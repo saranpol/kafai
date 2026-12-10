@@ -1,0 +1,125 @@
+/* ค่าไฟเท่าไร — tariff engine (Thai residential electricity, MEA + PEA).
+ * Sources (checked 11 Dec 2026):
+ *  - PEA tariff sheet "Electricity_Tariff_SEP_2026" (ประเภทที่ 1 บ้านอยู่อาศัย, 1.1.1 / 1.1.2 / 1.2 TOU)
+ *  - MEA "ประเภทที่ 1 บ้านอยู่อาศัย" rate page + MEA/ERC press release 14 Aug 2569 (new tiers from the Sep 2569 bill)
+ *  - MEA announcement: Ft Jan–Apr 2570 = 16.23 satang/unit for types 1, 2, 7 (ERC resolution 27 Nov 2569)
+ * Same numbers for MEA and PEA (one national tariff). Rates exclude VAT 7%.
+ */
+(function (root) {
+  'use strict';
+  var INF = Infinity;
+  var T = {
+    updated: '2026-12-11',
+    effective: 'ใบแจ้งค่าไฟฟ้าเดือนกันยายน 2569 เป็นต้นไป',
+    vat: 0.07,
+    // [upper unit of tier (inclusive), baht per unit]
+    r11: { code: '1.1', name: 'อัตรา 1.1 (ใช้ไม่เกิน 150 หน่วย/เดือน)', service: 8.19,
+      tiers: [[15, 2.3488], [25, 2.9882], [200, 3.0], [400, 4.1584], [INF, 4.3583]] },
+    r12: { code: '1.2', name: 'อัตรา 1.2 (ใช้เกิน 150 หน่วย/เดือน)', service: 24.62,
+      tiers: [[200, 3.0], [400, 4.1584], [INF, 4.3583]] },
+    tou: { code: 'TOU', name: 'อัตรา TOU (MEA 1.3.2 / PEA 1.2.2)', service: 24.62, peak: 5.7982, off: 2.6369 },
+    // tiers before the September 2569 bill, kept only for the "old vs new" table
+    old11: [[15, 2.3488], [25, 2.9882], [35, 3.2405], [100, 3.6237], [150, 3.7171], [400, 4.2218], [INF, 4.4217]],
+    old12: [[150, 3.2484], [400, 4.2218], [INF, 4.4217]],
+    ftPeriods: [
+      { id: '2570-1', label: 'ม.ค.–เม.ย. 2570', satang: 16.23 },
+      { id: '2569-3', label: 'ก.ย.–ธ.ค. 2569', satang: 16.23 },
+      { id: '2569-1', label: 'ม.ค.–เม.ย. 2569', satang: 9.72 }
+    ]
+  };
+  T.ftNow = T.ftPeriods[0];
+
+  function r2(x) { return Math.round((x + 1e-9) * 100) / 100; }
+
+  // energy charge (baht, unrounded) and per-tier breakdown for a tiered table
+  function tiered(units, tiers) {
+    var rows = [], total = 0, prev = 0;
+    for (var i = 0; i < tiers.length && units > prev; i++) {
+      var top = tiers[i][0], rate = tiers[i][1];
+      var n = Math.min(units, top) - prev;
+      if (n > 0) { rows.push({ from: prev + 1, to: top === INF ? null : top, units: n, rate: rate, baht: n * rate }); total += n * rate; }
+      prev = top;
+    }
+    return { total: total, rows: rows };
+  }
+
+  function rateOfUnit(u, tiers) { // price (ex Ft, ex VAT) of the u-th unit
+    for (var i = 0; i < tiers.length; i++) if (u <= tiers[i][0]) return tiers[i][1];
+    return tiers[tiers.length - 1][1];
+  }
+
+  // Resolve 'auto' to 1.1 or 1.2 by units (PEA note 1: small 5 A meters are 1.1.1 while ≤150 units;
+  // meters above 5 A are always 1.1.2). We default to the bill's own rate when the user picks it.
+  function pickRate(type, units) {
+    if (type === '1.1') return T.r11;
+    if (type === '1.2') return T.r12;
+    return units <= 150 ? T.r11 : T.r12;
+  }
+
+  /* Normal (progressive) bill.
+   * opts: {units, type: 'auto'|'1.1'|'1.2', ftSatang}
+   */
+  function bill(opts) {
+    var units = Math.max(0, Math.round(Number(opts.units) || 0));
+    var ft = (opts.ftSatang == null ? T.ftNow.satang : Number(opts.ftSatang)) / 100;
+    var rate = pickRate(opts.type || 'auto', units);
+    var e = tiered(units, rate.tiers);
+    var energy = r2(e.total);
+    var service = rate.service;
+    var base = r2(energy + service);
+    var ftBaht = r2(units * ft);
+    var vat = r2((base + ftBaht) * T.vat);
+    var total = r2(base + ftBaht + vat);
+    var nextUnit = r2((rateOfUnit(units + 1, rate.tiers) + ft) * (1 + T.vat));
+    return { units: units, rate: rate, rows: e.rows, energy: energy, service: service, base: base,
+      ft: ftBaht, ftRate: ft, vat: vat, total: total,
+      perUnit: units ? r2(total / units) : 0, nextUnit: nextUnit };
+  }
+
+  /* TOU bill. opts: {peak, off, ftSatang} (units) */
+  function billTou(opts) {
+    var p = Math.max(0, Number(opts.peak) || 0), o = Math.max(0, Number(opts.off) || 0);
+    var ft = (opts.ftSatang == null ? T.ftNow.satang : Number(opts.ftSatang)) / 100;
+    var energy = r2(p * T.tou.peak + o * T.tou.off);
+    var base = r2(energy + T.tou.service);
+    var ftBaht = r2((p + o) * ft);
+    var vat = r2((base + ftBaht) * T.vat);
+    var total = r2(base + ftBaht + vat);
+    return { peak: p, off: o, energy: energy, service: T.tou.service, base: base, ft: ftBaht, vat: vat, total: total,
+      perUnit: (p + o) ? r2(total / (p + o)) : 0,
+      peakUnit: r2((T.tou.peak + ft) * (1 + T.vat)), offUnit: r2((T.tou.off + ft) * (1 + T.vat)) };
+  }
+
+  /* Extra cost of adding `extra` kWh to a household that already uses `baseUnits` (normal tariff). */
+  function addOn(baseUnits, extra, type, ftSatang) {
+    var a = bill({ units: baseUnits, type: type, ftSatang: ftSatang });
+    var b = bill({ units: baseUnits + extra, type: type, ftSatang: ftSatang });
+    return { before: a, after: b, extra: r2(b.total - a.total), extraUnits: b.units - a.units };
+  }
+
+  /* kWh per month of an appliance */
+  function kwh(watts, hoursPerDay, daysPerMonth) {
+    return (Number(watts) || 0) * (Number(hoursPerDay) || 0) * (Number(daysPerMonth) || 0) / 1000;
+  }
+
+  /* Average electrical power (W) of an air conditioner from its label: BTU/h ÷ SEER (BTU/Wh). */
+  function airWatts(btu, seer) {
+    btu = Number(btu) || 0; seer = Number(seer) || 0;
+    return seer > 0 ? btu / seer : 0;
+  }
+
+  /* Smallest off-peak share (0..1) at which TOU beats the normal 1.2 bill, for `units` per month. null if never. */
+  function touBreakEven(units, ftSatang) {
+    var normal = bill({ units: units, type: 'auto', ftSatang: ftSatang }).total;
+    var at = function (s) { return billTou({ peak: units * (1 - s), off: units * s, ftSatang: ftSatang }).total; };
+    if (at(1) >= normal) return null;
+    var lo = 0, hi = 1;
+    if (at(0) < normal) return 0;
+    for (var i = 0; i < 50; i++) { var m = (lo + hi) / 2; if (at(m) < normal) hi = m; else lo = m; }
+    return hi;
+  }
+
+  var api = { T: T, bill: bill, billTou: billTou, addOn: addOn, kwh: kwh, airWatts: airWatts,
+    touBreakEven: touBreakEven, tiered: tiered, r2: r2 };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.KF = api;
+})(this);

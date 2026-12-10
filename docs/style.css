@@ -1,0 +1,60 @@
+:root{--ink:#16181d;--ink2:#4a4f5a;--line:#e4e1d8;--paper:#fbfaf6;--card:#fff;--volt:#ffd23f;--volt2:#fff4c2;--peak:#c2410c;--off:#0f766e;--link:#1d4ed8;--r:14px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 system-ui,-apple-system,"Segoe UI","Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif}
+a{color:var(--link)}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header.top{background:var(--ink);color:#fff}
+header.top .wrap{display:flex;align-items:center;gap:10px;min-height:54px}
+.brand{color:#fff;text-decoration:none;font-weight:800;font-size:19px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+.bolt{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--volt);color:var(--ink);font-size:17px}
+nav.tabs{background:#23262d;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs .wrap{display:flex;gap:4px;padding:6px 16px}
+nav.tabs a{color:#d9dbe0;text-decoration:none;font-size:15px;padding:6px 10px;border-radius:999px}
+nav.tabs a[aria-current=page]{background:var(--volt);color:var(--ink);font-weight:700}
+main{padding:18px 0 40px}
+h1{font-size:26px;line-height:1.3;margin:6px 0 8px}
+h2{font-size:21px;line-height:1.35;margin:30px 0 10px}
+h3{font-size:18px;margin:20px 0 6px}
+.lead{color:var(--ink2);margin:0 0 14px}
+.badge{display:inline-block;background:var(--volt2);border:1px solid #f1d46b;border-radius:999px;padding:2px 10px;font-size:14px;margin:0 6px 6px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:14px 0;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+label{display:block;font-weight:600;font-size:15px;margin:10px 0 4px}
+.hint{font-weight:400;color:var(--ink2);font-size:14px}
+input,select{width:100%;font:inherit;font-size:18px;padding:10px 12px;border:1.5px solid #cfcabd;border-radius:10px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:3px solid var(--volt);border-color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.big{font-size:40px;font-weight:800;line-height:1.1;margin:4px 0}
+.big small{font-size:18px;font-weight:600;color:var(--ink2)}
+.result{background:var(--ink);color:#fff;border-color:var(--ink)}
+.result .k{color:#c9ccd3;font-size:15px}
+.result .big small{color:#c9ccd3}
+.result a{color:var(--volt)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.stat{background:#262a32;border-radius:10px;padding:10px}
+.stat b{display:block;font-size:22px}
+.callout{background:var(--volt2);border-left:5px solid var(--volt);border-radius:10px;padding:10px 12px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:15.5px;margin:8px 0}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tfoot td{font-weight:800;border-bottom:0}
+.result table td,.result table th{border-color:#3a3f49}
+.tbl{overflow-x:auto}
+.peak{color:var(--peak);font-weight:700}.off{color:var(--off);font-weight:700}
+.bar{height:12px;border-radius:6px;background:#e9e5da;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.appl{display:grid;grid-template-columns:1.6fr .9fr .8fr .6fr auto;gap:6px;align-items:end;margin:6px 0}
+.appl input,.appl select{font-size:16px;padding:8px}
+.appl .x{border:0;background:none;font-size:22px;color:var(--ink2);padding:6px;cursor:pointer}
+button.btn{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 14px;background:var(--volt);color:var(--ink);cursor:pointer}
+button.ghost{background:#efece3}
+details{border-bottom:1px solid var(--line);padding:8px 0}
+summary{font-weight:700;cursor:pointer}
+.src{font-size:14.5px;color:var(--ink2)}
+.src li{margin:3px 0}
+footer{border-top:1px solid var(--line);color:var(--ink2);font-size:14.5px;padding:18px 0 40px}
+.ad-slot{display:none}
+@media (max-width:560px){h1{font-size:23px}.row{grid-template-columns:1fr;gap:0}.big{font-size:34px}.row3{grid-template-columns:1fr 1fr}.appl{grid-template-columns:1fr 1fr 1fr auto}.appl .nm{grid-column:1/-1}}
+@media print{nav,header,footer,.ad-slot{display:none}}
