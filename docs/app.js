@@ -18,7 +18,9 @@
 
   function fillFt() {
     var el = $('ft'); if (!el) return;
-    el.innerHTML = T.ftPeriods.map(function (p) { return '<option value="' + p.satang + '">' + p.label + ' · Ft ' + p.satang + ' สต.</option>'; }).join('');
+    el.innerHTML = T.ftPeriods.map(function (p) { return '<option value="' + p.satang + '" data-id="' + p.id + '">' + p.label + ' · Ft ' + p.satang + ' สต.</option>'; }).join('');
+    // default to the period of the bill people hold today (Sep–Dec 2569 until the end of Dec 2026)
+    if (new Date() < new Date('2027-01-01T00:00:00+07:00')) { var o = el.querySelector('[data-id="2569-3"]'); if (o) o.selected = true; }
   }
 
   function oldTotal(units, ft, type) { // type 2 did not change in Sep 2569
@@ -67,10 +69,8 @@
 
   /* ---------- page: air conditioner ---------- */
   function pageAir() {
-    preset('btu', 'btu'); preset('kind', 'k'); preset('seer', 'seer'); preset('hours', 'h'); preset('days', 'd'); preset('base', 'base'); preset('watts', 'w'); preset('type', 't');
-    var kind = $('kind');
-    kind.addEventListener('change', function () { $('seer').value = kind.value === 'inv' ? 20 : 13; });
-    on(['btu', 'seer', 'hours', 'days', 'base', 'ft', 'kind', 'watts', 'type'], function () {
+    preset('btu', 'btu'); preset('seer', 'seer'); preset('hours', 'h'); preset('days', 'd'); preset('base', 'base'); preset('watts', 'w'); preset('type', 't');
+    on(['btu', 'seer', 'hours', 'days', 'base', 'ft', 'watts', 'type'], function () {
       var btu = num('btu', 12000), seer = num('seer', 20), ty = typeOf();
       var w = K.airWatts(btu, seer), k = K.kwh(w, num('hours', 8), num('days', 30));
       var base = Math.max(0, Math.round(num('base', 250)));
@@ -84,7 +84,7 @@
         '<div class="stat"><span class="k">บิลทั้งบ้าน</span><b>' + f0(a.before.total) + ' → ' + f0(a.after.total) + '</b></div></div>' +
         (hi ? '<p class="k" style="margin:10px 0 0"><b style="color:#fff">กรณีหนักสุด</b> ถ้าแอร์กินไฟเต็ม ' + f0(wmax) + ' วัตต์ทุกชั่วโมงที่เปิด บิลจะเพิ่ม ' + f0(hi.extra) + ' บาท/เดือน ค่าจริงส่วนใหญ่อยู่ระหว่างสองตัวเลขนี้</p>' : '') +
         '<p class="k" style="margin:10px 0 0">บ้านคุณใช้ ' + f0(base) + ' หน่วยก่อนเปิดแอร์ หน่วยที่แอร์เพิ่มจึงตกในขั้นราคา ' + tierText(base, a.after.units, ty) + '</p>';
-      share({ btu: btu, k: kind.value, seer: seer, h: num('hours', 8), d: num('days', 30), base: base, w: wmax || '', t: ty });
+      share({ btu: btu, seer: seer, h: num('hours', 8), d: num('days', 30), base: base, w: wmax || '', t: ty });
     });
   }
   function tierText(from, to, ty) {
