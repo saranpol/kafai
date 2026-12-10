@@ -13,18 +13,27 @@
     effective: 'ใบแจ้งค่าไฟฟ้าเดือนกันยายน 2569 เป็นต้นไป',
     vat: 0.07,
     // [upper unit of tier (inclusive), baht per unit]
-    r11: { code: '1.1', name: 'อัตรา 1.1 (ใช้ไม่เกิน 150 หน่วย/เดือน)', service: 8.19,
+    r11: { code: '1.1', name: 'อัตรา 1.1 (กฟภ. 1.1.1) มิเตอร์ 5 แอมป์', service: 8.19,
       tiers: [[15, 2.3488], [25, 2.9882], [200, 3.0], [400, 4.1584], [INF, 4.3583]] },
-    r12: { code: '1.2', name: 'อัตรา 1.2 (ใช้เกิน 150 หน่วย/เดือน)', service: 24.62,
+    r12: { code: '1.2', name: 'อัตรา 1.2 (กฟภ. 1.1.2) บ้านทั่วไป มิเตอร์ใหญ่กว่า 5 แอมป์', service: 24.62,
       tiers: [[200, 3.0], [400, 4.1584], [INF, 4.3583]] },
+    sb: { code: '2', name: 'ประเภท 2 กิจการขนาดเล็ก (แรงดันต่ำ)', service: 33.29,
+      tiers: [[150, 3.2484], [400, 4.2218], [INF, 4.4217]] },
     tou: { code: 'TOU', name: 'อัตรา TOU (MEA 1.3.2 / PEA 1.2.2)', service: 24.62, peak: 5.7982, off: 2.6369 },
     // tiers before the September 2569 bill, kept only for the "old vs new" table
     old11: [[15, 2.3488], [25, 2.9882], [35, 3.2405], [100, 3.6237], [150, 3.7171], [400, 4.2218], [INF, 4.4217]],
     old12: [[150, 3.2484], [400, 4.2218], [INF, 4.4217]],
+    // periods selectable in the calculators (the new tiers apply from the Sep 2569 bill)
     ftPeriods: [
       { id: '2570-1', label: 'ม.ค.–เม.ย. 2570', satang: 16.23 },
-      { id: '2569-3', label: 'ก.ย.–ธ.ค. 2569', satang: 16.23 },
-      { id: '2569-1', label: 'ม.ค.–เม.ย. 2569', satang: 9.72 }
+      { id: '2569-3', label: 'ก.ย.–ธ.ค. 2569', satang: 16.23 }
+    ],
+    // residential Ft history (MEA calculator note + MEA notice), newest first
+    ftHistory: [
+      { label: 'ม.ค.–เม.ย. 2570', satang: 16.23 },
+      { label: 'ก.ย.–ธ.ค. 2569', satang: 16.23 },
+      { label: 'พ.ค.–ส.ค. 2569', satang: 16.23 },
+      { label: 'ม.ค.–เม.ย. 2569', satang: 9.72 }
     ]
   };
   T.ftNow = T.ftPeriods[0];
@@ -48,21 +57,21 @@
     return tiers[tiers.length - 1][1];
   }
 
-  // Resolve 'auto' to 1.1 or 1.2 by units (PEA note 1: small 5 A meters are 1.1.1 while ≤150 units;
-  // meters above 5 A are always 1.1.2). We default to the bill's own rate when the user picks it.
-  function pickRate(type, units) {
+  // PEA note 1: meters above 5 A are always 1.1.2 (MEA 1.2); 5 A meters are 1.1.1 until they use >150 units
+  // for 3 months in a row. Most homes therefore bill at 1.2, which is the default.
+  function pickRate(type) {
     if (type === '1.1') return T.r11;
-    if (type === '1.2') return T.r12;
-    return units <= 150 ? T.r11 : T.r12;
+    if (type === '2') return T.sb;
+    return T.r12;
   }
 
   /* Normal (progressive) bill.
-   * opts: {units, type: 'auto'|'1.1'|'1.2', ftSatang}
+   * opts: {units, type: '1.2' (default) | '1.1' | '2', ftSatang}
    */
   function bill(opts) {
     var units = Math.max(0, Math.round(Number(opts.units) || 0));
     var ft = (opts.ftSatang == null ? T.ftNow.satang : Number(opts.ftSatang)) / 100;
-    var rate = pickRate(opts.type || 'auto', units);
+    var rate = pickRate(opts.type);
     var e = tiered(units, rate.tiers);
     var energy = r2(e.total);
     var service = rate.service;
@@ -80,12 +89,13 @@
   function billTou(opts) {
     var p = Math.max(0, Number(opts.peak) || 0), o = Math.max(0, Number(opts.off) || 0);
     var ft = (opts.ftSatang == null ? T.ftNow.satang : Number(opts.ftSatang)) / 100;
+    var svc = opts.type === '2' ? T.sb.service : T.tou.service;
     var energy = r2(p * T.tou.peak + o * T.tou.off);
-    var base = r2(energy + T.tou.service);
+    var base = r2(energy + svc);
     var ftBaht = r2((p + o) * ft);
     var vat = r2((base + ftBaht) * T.vat);
     var total = r2(base + ftBaht + vat);
-    return { peak: p, off: o, energy: energy, service: T.tou.service, base: base, ft: ftBaht, vat: vat, total: total,
+    return { peak: p, off: o, energy: energy, service: svc, base: base, ft: ftBaht, vat: vat, total: total,
       perUnit: (p + o) ? r2(total / (p + o)) : 0,
       peakUnit: r2((T.tou.peak + ft) * (1 + T.vat)), offUnit: r2((T.tou.off + ft) * (1 + T.vat)) };
   }
@@ -109,8 +119,8 @@
   }
 
   /* Smallest off-peak share (0..1) at which TOU beats the normal 1.2 bill, for `units` per month. null if never. */
-  function touBreakEven(units, ftSatang) {
-    var normal = bill({ units: units, type: 'auto', ftSatang: ftSatang }).total;
+  function touBreakEven(units, ftSatang, type) {
+    var normal = bill({ units: units, type: type || '1.2', ftSatang: ftSatang }).total;
     var at = function (s) { return billTou({ peak: units * (1 - s), off: units * s, ftSatang: ftSatang }).total; };
     if (at(1) >= normal) return null;
     var lo = 0, hi = 1;

@@ -8,6 +8,7 @@
   var f0 = function (x) { return Math.round(Number(x)).toLocaleString('th-TH'); };
   var f1 = function (x) { return Number(x).toLocaleString('th-TH', { maximumFractionDigits: 1 }); };
   var ftSat = function () { var el = $('ft'); return el ? Number(el.value) : T.ftNow.satang; };
+  var typeOf = function () { var el = $('type'); return el ? el.value : '1.2'; };
   var on = function (ids, fn) { ids.forEach(function (id) { var el = $(id); if (el) { el.addEventListener('input', fn); el.addEventListener('change', fn); } }); fn(); };
   var qs = new URLSearchParams(location.search);
   var preset = function (id, key) { var v = qs.get(key); if (v != null && $(id)) $(id).value = v; };
@@ -20,8 +21,8 @@
     el.innerHTML = T.ftPeriods.map(function (p) { return '<option value="' + p.satang + '">' + p.label + ' · Ft ' + p.satang + ' สต.</option>'; }).join('');
   }
 
-  function oldTotal(units, ft) {
-    var small = units <= 150, tiers = small ? T.old11 : T.old12, svc = small ? 8.19 : 24.62;
+  function oldTotal(units, ft, type) { // type 2 did not change in Sep 2569
+    var small = type === '1.1', tiers = small ? T.old11 : T.old12, svc = small ? 8.19 : 24.62;
     var e = K.r2(K.tiered(units, tiers).total), base = K.r2(e + svc), ftb = K.r2(units * ft / 100);
     return K.r2(base + ftb + K.r2((base + ftb) * T.vat));
   }
@@ -41,46 +42,53 @@
   /* ---------- page: bill (home) ---------- */
   function pageBill() {
     preset('units', 'u'); preset('type', 't');
-    on(['units', 'type', 'ft'], function () {
+    on(['units', 'type', 'ft', 'mybill'], function () {
       var u = Math.max(0, Math.round(num('units', 0)));
-      var b = K.bill({ units: u, type: $('type').value, ftSatang: ftSat() });
-      var old = oldTotal(u, ftSat());
+      var ty = typeOf();
+      var b = K.bill({ units: u, type: ty, ftSatang: ftSat() });
+      var old = oldTotal(u, ftSat(), ty);
       var diff = K.r2(old - b.total);
+      var mine = num('mybill', 0);
       var h = '<div class="k">ค่าไฟประมาณ (รวม Ft และ VAT แล้ว)</div>' +
         '<div class="big">' + f2(b.total) + ' <small>บาท</small></div>' +
         '<div class="k">' + b.rate.name + '</div>' +
         '<div class="stats"><div class="stat"><span class="k">เฉลี่ยหน่วยละ</span><b>' + f2(b.perUnit) + ' บาท</b></div>' +
         '<div class="stat"><span class="k">หน่วยถัดไปของคุณ</span><b>' + f2(b.nextUnit) + ' บาท</b></div></div>';
       if (u > 0) h += '<p class="k" style="margin:10px 0 0">ใช้เพิ่มอีก 1 หน่วย ค่าไฟจะขึ้น ' + f2(b.nextUnit) + ' บาท ตัวเลขนี้คือราคาที่ใช้คิดว่าเครื่องใช้ไฟฟ้าเครื่องใหม่จะเพิ่มบิลเท่าไร <a href="/air/">คิดค่าไฟแอร์</a> · <a href="/appliances/">คิดทีละเครื่อง</a></p>';
+      if (mine > 0 && u > 0) { var gap = K.r2(mine - b.total); h += '<p class="k" style="margin:10px 0 0"><b style="color:#fff">ตรวจบิล:</b> ' + (Math.abs(gap) < 1 ? 'ยอดในบิลของคุณตรงกับการคำนวณ (ต่าง ' + f2(Math.abs(gap)) + ' บาท จากการปัดเศษ)' : 'บิลของคุณ' + (gap > 0 ? 'สูงกว่า' : 'ต่ำกว่า') + 'ที่คำนวณ ' + f2(Math.abs(gap)) + ' บาท ลองตรวจว่าอัตราในบิลเป็น ' + (ty === '1.2' ? '1.1 หรือประเภท 2' : '1.2') + ' หรือมีค่าไฟค้างจ่าย ส่วนลด หรือรายการอื่นในบิล') + '</p>'; }
+      h += '<p class="k" style="margin:10px 0 0">อัตราตาม<a href="https://www.pea.co.th/sites/default/files/users/user34/attachments/Electricity_Tariff_SEP_2026_3.pdf" rel="noopener">ตารางของ กฟภ.</a>และ<a href="https://www.mea.or.th/our-services/service-rates/other/D5xEaEwgU" rel="noopener">ประกาศของ กฟน.</a> ฉบับบิล ก.ย. 2569</p>';
       $('out').innerHTML = h;
       $('rows').innerHTML = u > 0 ? rowsTable(b) : '';
+      $('oldnew').style.display = ty === '2' || u === 0 ? 'none' : '';
       $('oldnew').innerHTML = u > 0 ? ('ถ้ายังคิดด้วยอัตราเดิม (ก่อนบิลเดือน ก.ย. 2569) ที่ Ft เท่ากัน บิลนี้จะเป็น <b>' + f2(old) + ' บาท</b> อัตราใหม่จึง' + (diff >= 0 ? 'ถูกลง <b>' + f2(diff) + ' บาท</b>' : 'แพงขึ้น <b>' + f2(-diff) + ' บาท</b>')) : '';
-      share({ u: u, t: $('type').value });
+      share({ u: u, t: ty });
     });
   }
 
   /* ---------- page: air conditioner ---------- */
   function pageAir() {
-    preset('btu', 'btu'); preset('seer', 'seer'); preset('hours', 'h'); preset('base', 'base');
+    preset('btu', 'btu'); preset('kind', 'k'); preset('seer', 'seer'); preset('hours', 'h'); preset('days', 'd'); preset('base', 'base'); preset('watts', 'w'); preset('type', 't');
     var kind = $('kind');
     kind.addEventListener('change', function () { $('seer').value = kind.value === 'inv' ? 20 : 13; });
-    on(['btu', 'seer', 'load', 'hours', 'days', 'base', 'ft', 'kind'], function () {
-      var btu = num('btu', 12000), seer = num('seer', 20), load = num('load', 100) / 100;
-      var w = K.airWatts(btu, seer) * load, k = K.kwh(w, num('hours', 8), num('days', 30));
+    on(['btu', 'seer', 'hours', 'days', 'base', 'ft', 'kind', 'watts', 'type'], function () {
+      var btu = num('btu', 12000), seer = num('seer', 20), ty = typeOf();
+      var w = K.airWatts(btu, seer), k = K.kwh(w, num('hours', 8), num('days', 30));
       var base = Math.max(0, Math.round(num('base', 250)));
-      var a = K.addOn(base, Math.round(k), 'auto', ftSat());
+      var a = K.addOn(base, Math.round(k), ty, ftSat());
+      var wmax = num('watts', 0), hi = wmax > 0 ? K.addOn(base, Math.round(K.kwh(wmax, num('hours', 8), num('days', 30))), ty, ftSat()) : null;
       var perHour = num('hours', 8) > 0 && num('days', 30) > 0 ? a.extra / (num('hours', 8) * num('days', 30)) : 0;
       $('out').innerHTML = '<div class="k">แอร์เครื่องนี้ทำให้บิลเพิ่มประมาณ</div><div class="big">' + f0(a.extra) + ' <small>บาท/เดือน</small></div>' +
         '<div class="stats"><div class="stat"><span class="k">ไฟที่ใช้</span><b>' + f0(k) + ' หน่วย</b></div>' +
         '<div class="stat"><span class="k">ชั่วโมงละ</span><b>' + f2(perHour) + ' บาท</b></div>' +
-        '<div class="stat"><span class="k">กำลังไฟเฉลี่ย</span><b>' + f0(w) + ' วัตต์</b></div>' +
+        '<div class="stat"><span class="k">กำลังไฟเฉลี่ย (BTU÷SEER)</span><b>' + f0(w) + ' วัตต์</b></div>' +
         '<div class="stat"><span class="k">บิลทั้งบ้าน</span><b>' + f0(a.before.total) + ' → ' + f0(a.after.total) + '</b></div></div>' +
-        '<p class="k" style="margin:10px 0 0">บ้านคุณใช้ ' + f0(base) + ' หน่วยก่อนเปิดแอร์ หน่วยที่แอร์เพิ่มจึงตกในขั้นราคา ' + tierText(base, a.after.units) + '</p>';
-      share({ btu: btu, seer: seer, h: num('hours', 8), base: base });
+        (hi ? '<p class="k" style="margin:10px 0 0"><b style="color:#fff">กรณีหนักสุด</b> ถ้าแอร์กินไฟเต็ม ' + f0(wmax) + ' วัตต์ทุกชั่วโมงที่เปิด บิลจะเพิ่ม ' + f0(hi.extra) + ' บาท/เดือน ค่าจริงส่วนใหญ่อยู่ระหว่างสองตัวเลขนี้</p>' : '') +
+        '<p class="k" style="margin:10px 0 0">บ้านคุณใช้ ' + f0(base) + ' หน่วยก่อนเปิดแอร์ หน่วยที่แอร์เพิ่มจึงตกในขั้นราคา ' + tierText(base, a.after.units, ty) + '</p>';
+      share({ btu: btu, k: kind.value, seer: seer, h: num('hours', 8), d: num('days', 30), base: base, w: wmax || '', t: ty });
     });
   }
-  function tierText(from, to) {
-    var tiers = (to <= 150 ? T.r11 : T.r12).tiers, r = [], prev = 0;
+  function tierText(from, to, ty) {
+    var tiers = (ty === '1.1' ? T.r11 : ty === '2' ? T.sb : T.r12).tiers, r = [], prev = 0;
     tiers.forEach(function (t) { if (to > prev && from < t[0]) r.push(t[1].toFixed(4)); prev = t[0]; });
     return r.join(' / ') + ' บาท/หน่วย (ก่อน Ft และ VAT)';
   }
@@ -133,12 +141,13 @@
   /* ---------- page: TOU ---------- */
   function pageTou() {
     preset('units', 'u'); preset('share', 's');
-    on(['units', 'share', 'meter', 'ft'], function () {
+    on(['units', 'share', 'meter', 'ft', 'type'], function () {
       var u = Math.max(0, Math.round(num('units', 500))), s = Math.min(100, Math.max(0, num('share', 50))) / 100;
       $('shareval').textContent = Math.round(s * 100) + '%';
-      var n = K.bill({ units: u, type: 'auto', ftSatang: ftSat() });
-      var t = K.billTou({ peak: u * (1 - s), off: u * s, ftSatang: ftSat() });
-      var d = K.r2(n.total - t.total), be = K.touBreakEven(u, ftSat()), meter = num('meter', 0);
+      var ty = typeOf();
+      var n = K.bill({ units: u, type: ty, ftSatang: ftSat() });
+      var t = K.billTou({ peak: u * (1 - s), off: u * s, ftSatang: ftSat(), type: ty });
+      var d = K.r2(n.total - t.total), be = K.touBreakEven(u, ftSat(), ty), meter = num('meter', 0);
       var h = '<div class="k">' + (d > 0 ? 'TOU ถูกกว่า' : 'อัตราปกติถูกกว่า') + '</div><div class="big">' + f0(Math.abs(d)) + ' <small>บาท/เดือน</small></div>' +
         '<div class="stats"><div class="stat"><span class="k">อัตราปกติ (' + n.rate.code + ')</span><b>' + f2(n.total) + '</b></div>' +
         '<div class="stat"><span class="k">TOU</span><b>' + f2(t.total) + '</b></div>' +
@@ -154,11 +163,11 @@
   /* ---------- page: EV ---------- */
   function pageEv() {
     preset('km', 'km'); preset('eff', 'eff'); preset('base', 'base');
-    on(['km', 'eff', 'loss', 'base', 'fuel', 'kml', 'ft'], function () {
+    on(['km', 'eff', 'loss', 'base', 'fuel', 'kml', 'ft', 'type'], function () {
       var km = num('km', 1500), eff = num('eff', 15), loss = Math.min(50, Math.max(0, num('loss', 10))) / 100;
       var k = Math.round(km * eff / 100 / (1 - loss));
       var base = Math.max(0, Math.round(num('base', 300)));
-      var a = K.addOn(base, k, 'auto', ftSat());
+      var a = K.addOn(base, k, typeOf(), ftSat());
       var off = K.billTou({ peak: 0, off: 1, ftSatang: ftSat() }).offUnit;
       var touCost = K.r2(k * off);
       var fuel = num('fuel', 0), kml = num('kml', 0);

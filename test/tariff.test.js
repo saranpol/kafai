@@ -3,8 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const KF = require('../site/tariff.js');
 
-test('100 units auto -> rate 1.1', () => {
-  const b = KF.bill({ units: 100 });
+test('100 units rate 1.1', () => {
+  const b = KF.bill({ units: 100, type: '1.1' });
   assert.strictEqual(b.rate.code, '1.1');
   assert.strictEqual(b.energy, 290.11); // 15*2.3488 + 10*2.9882 + 75*3
   assert.strictEqual(b.service, 8.19);
@@ -31,9 +31,22 @@ test('500 units rate 1.2 hits the top tier', () => {
   assert.strictEqual(b.nextUnit, KF.r2((4.3583 + 0.1623) * 1.07));
 });
 
-test('151 units auto switches to 1.2', () => {
-  assert.strictEqual(KF.bill({ units: 151 }).rate.code, '1.2');
-  assert.strictEqual(KF.bill({ units: 150 }).rate.code, '1.1');
+test('default rate is 1.2 (meters above 5 A); 100 units at 1.2', () => {
+  const b = KF.bill({ units: 100 });
+  assert.strictEqual(b.rate.code, '1.2');
+  assert.strictEqual(b.total, 364.71); // (300 + 24.62 + 16.23) * 1.07
+});
+
+test('type 2 small business 300 units', () => {
+  const b = KF.bill({ units: 300, type: '2' });
+  assert.strictEqual(b.energy, 1120.53); // 150*3.2484 + 150*4.2218
+  assert.strictEqual(b.service, 33.29);
+  assert.strictEqual(b.total, 1286.69);
+});
+
+test('Ft lists: calculators only offer periods billed on the new tiers', () => {
+  assert.deepStrictEqual(KF.T.ftPeriods.map((p) => p.satang), [16.23, 16.23]);
+  assert.strictEqual(KF.T.ftHistory.length, 4);
 });
 
 test('TOU 200 peak + 300 off-peak', () => {
@@ -43,13 +56,13 @@ test('TOU 200 peak + 300 off-peak', () => {
 });
 
 test('zero units', () => {
-  const b = KF.bill({ units: 0 });
+  const b = KF.bill({ units: 0, type: '1.1' });
   assert.strictEqual(b.energy, 0);
   assert.strictEqual(b.total, KF.r2(8.19 * 1.07));
 });
 
 test('add-on cost of 144 kWh on top of 250 units', () => {
-  const a = KF.addOn(250, 144, 'auto');
+  const a = KF.addOn(250, 144, '1.2');
   // 250->394 units, all extra units in the 201-400 tier
   assert.strictEqual(a.extraUnits, 144);
   const expected = KF.bill({ units: 394 }).total - KF.bill({ units: 250 }).total;
