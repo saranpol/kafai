@@ -86,6 +86,32 @@
         '<p class="k" style="margin:10px 0 0">บ้านคุณใช้ ' + f0(base) + ' หน่วยก่อนเปิดแอร์ หน่วยที่แอร์เพิ่มจึงตกในขั้นราคา ' + tierText(base, a.after.units, ty) + '</p>';
       share({ btu: btu, seer: seer, h: num('hours', 8), d: num('days', 30), base: base, w: wmax || '', t: ty });
     });
+    // "ประหยัดได้เท่าไร ถ้าเปลี่ยนแอร์" block: 12,000 BTU at full capacity, old EER vs each listed model's SEER
+    if ($('savecalc')) on(['oldeer', 'months', 'shours', 'base', 'type', 'ft', 'myseer', 'myprice', 'load'], function () {
+      var ty = typeOf(), base = Math.max(0, Math.round(num('base', 250))), h = num('shours', 8), m = num('months', 8), oldE = num('oldeer', 11);
+      var lf = Math.min(100, Math.max(1, num('load', 100))) / 100;
+      var kOf = function (s) { return s > 0 ? Math.round(K.kwh(12000 * lf / s, h, 30)) : 0; };
+      var cost = function (s) { return K.addOn(base, kOf(s), ty, ftSat()).extra; };
+      var res = {};
+      [].slice.call(document.querySelectorAll('[data-save]')).forEach(function (el) {
+        var s = parseFloat(el.getAttribute('data-seer')), p = parseFloat(el.getAttribute('data-price'));
+        var y = m * (cost(oldE) - cost(s)), id = el.getAttribute('data-save');
+        res[id] = { y: y, p: p };
+        el.textContent = f0(Math.max(0, y));
+        var pay = document.querySelector('[data-pay="' + id + '"]');
+        if (pay) pay.textContent = y > 0 ? f1(p / y) : 'ไม่คืนทุน';
+      });
+      var ms = num('myseer', 0), mp = num('myprice', 0), mo = $('myout');
+      if (mo) {
+        if (ms > 0) { var my = m * (cost(oldE) - cost(ms)); mo.innerHTML = 'เครื่องที่คุณเล็งไว้ (SEER ' + f1(ms) + '): ประหยัดราว <b>' + f0(Math.max(0, my)) + '</b> บาท/ปี' + (mp > 0 ? ' · คืนทุนราว <b>' + (my > 0 ? f1(mp / my) + ' ปี' : 'ไม่คืนทุน') + '</b>' : ' (ใส่ราคาเพื่อดูว่าคืนทุนกี่ปี)'); }
+        else mo.textContent = '';
+      }
+      var d = $('savediff');
+      if (d && res.eco && res.pro) {
+        var dy = res.pro.y - res.eco.y, dp = res.pro.p - res.eco.p;
+        d.textContent = 'รุ่น 3 ดาวแพงกว่า ' + f0(dp) + ' บาท แต่ประหยัดเพิ่มอีกราว ' + f0(Math.max(0, dy)) + ' บาท/ปี ส่วนต่างราคาจึงคืนทุนในราว ' + (dy > 0 ? f1(dp / dy) + ' ปี' : '— (ไม่คืนทุน)') + ' ยิ่งเปิดแอร์น้อย รุ่นถูกกว่ายิ่งคุ้มกว่า';
+      }
+    });
   }
   function tierText(from, to, ty) {
     var tiers = (ty === '1.1' ? T.r11 : ty === '2' ? T.sb : T.r12).tiers, r = [], prev = 0;

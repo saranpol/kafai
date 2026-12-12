@@ -8,7 +8,7 @@ const ORIGIN = 'https://kafai.fa.fan';
 const NAME = 'ค่าไฟเท่าไร';
 const UPDATED = T.updated; // ISO
 const UPDATED_TH = '11 ธ.ค. 2569';
-const V = '20261211d';
+const V = '20261212a';
 const OUT = path.join(__dirname, 'docs');
 
 const f2 = (x) => Number(x).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -24,6 +24,9 @@ const SRC = {
   meaFt: ['กฟน.: ค่า Ft งวด ม.ค.–เม.ย. 2570', 'https://www.mea.or.th/public-relations/corporate-news-activities/announcement/mea-ft-electricity-tariff-jan-apr-2570'],
   erc: ['กกพ.: ข่าวประชาสัมพันธ์ค่า Ft งวด ม.ค.–เม.ย. 2570', 'https://www.erc.or.th/th/news-release/3532'],
   meaCalc: ['เครื่องคำนวณค่าไฟของ กฟน. (ค่า Ft ปี 2569)', 'https://www.mea.or.th/our-services/mea-service/e-service/electric-monthly-calculate'],
+  egat: ['กฟผ.: ข้อกำหนดโครงการฉลากประหยัดไฟฟ้าเบอร์ 5 เครื่องปรับอากาศ (ประวัติเกณฑ์ EER/SEER)', 'https://labelno5.egat.co.th/home/wp-content/uploads/2024/04/02_handbook_air_042024.pdf'],
+  miEco: ['Xiaomi Thailand: สเปก Mijia Air Conditioner Eco Inverter 12000 BTU (SEER 18.97)', 'https://www.mi.com/th/product/mijia-air-conditioner-eco-inverter-12000-btu/specs/'],
+  miPro: ['Xiaomi Thailand: Mijia Air Conditioner Pro Eco ฉลากเบอร์ 5 ระดับ 3 ดาว 12000 BTU (SEER 22.96)', 'https://www.mi.com/th/product/bundle/mijia-air-conditioner-pro-eco-egat-label-no-5-with-3-stars-12000-btu-inverter/'],
   ktc: ['KTC: มิเตอร์ TOU คืออะไร (ค่าเปลี่ยนมิเตอร์โดยประมาณ)', 'https://www.ktc.co.th/article/lifestyle/home-decoration/meter-tou'],
 };
 const srcList = (keys) => '<h2>แหล่งข้อมูล</h2><ul class="src">' + keys.map((k) => `<li><a href="${SRC[k][1]}" rel="noopener">${SRC[k][0]}</a></li>`).join('') + `</ul><p class="src">ตรวจตัวเลขล่าสุด ${UPDATED_TH} · <a href="/about/">วิธีคิดและข้อจำกัด</a></p>`;
@@ -85,6 +88,26 @@ const quickTable = '<div class="tbl"><table><thead><tr><th class="n">ใช้�
 const tierTable = (tiers, svc) => '<div class="tbl"><table><thead><tr><th>หน่วยที่</th><th class="n">บาท/หน่วย</th></tr></thead><tbody>' +
   (() => { let prev = 0; return tiers.map(([top, r]) => { const s = `<tr><td>${prev + 1}${top === Infinity ? ' ขึ้นไป' : '–' + top}</td><td class="n">${r.toFixed(4)}</td></tr>`; prev = top; return s; }).join(''); })() +
   `<tr><td>ค่าบริการรายเดือน</td><td class="n">${svc.toFixed(2)} บาท</td></tr></tbody></table></div>`;
+
+/* ---------- buyer block: "ประหยัดได้เท่าไร ถ้าเปลี่ยนเป็น…" (Shopee affiliate, Sub_id kafai) ---------- */
+// Prices/specs read on the live listing 12 Dec 2026 (Claude Chrome); links made in the affiliate dashboard.
+const PRICE_DATE = '12 ธ.ค. 2569';
+const BUY = {
+  eco: { name: 'Xiaomi Mijia Air Conditioner Eco 12000 BTU (Inverter)', shop: 'XIAOMI OFFICIAL STORE บน Shopee', price: 9199, priceNote: 'ราคาหลังใช้โค้ดส่วนลดร้าน ไม่รวมติดตั้ง', seer: 18.97, label: 'ฉลากเบอร์ 5 ★ (1 ดาว)', proof: 'คะแนนร้าน 4.9 จาก 7.9 พันรีวิว', aff: 'https://s.shopee.co.th/5LEBnGL8H6' },
+  pro: { name: 'Xiaomi Mijia Air Conditioner Pro Eco 12000 BTU (Inverter)', shop: 'XIAOMI OFFICIAL STORE บน Shopee', price: 13899, priceNote: 'ราคาเริ่มต้น (หลังใช้โค้ดส่วนลดร้าน)', seer: 22.96, label: 'ฉลากเบอร์ 5 ★★★ (3 ดาว)', proof: 'คะแนนร้าน 4.9 จาก 4.7 พันรีวิว', aff: 'https://s.shopee.co.th/5VXbzZKUw9' },
+  led: { name: 'Philips LED Stick 9.5 วัตต์ ขั้ว E27', shop: 'Philips Lighting Official Store บน Shopee', price: 152, priceNote: 'ต่อหลอด', proof: 'ความสว่าง 1,055 ลูเมน อายุ 15,000 ชม. หรี่แสงไม่ได้ · คะแนน 4.9 จาก 1.7 พันรีวิว', aff: 'https://s.shopee.co.th/LpVq5hTYA' },
+  plug: { name: 'TP-Link Tapo P110M ปลั๊กอัจฉริยะ วัดการใช้ไฟได้', shop: 'ร้าน mcwinner บน Shopee (ประกัน 1 ปี)', price: 399, priceNote: '', proof: 'ดูวัตต์และหน่วยไฟสะสมในแอป Tapo ตั้งเวลาเปิดปิดได้ · คะแนน 5.0 จาก 109 รีวิว', aff: 'https://s.shopee.co.th/W8w2OgqDD' },
+};
+const OLD_EER = 11; // EGAT label No.5 for fixed-speed AC sold Jan 2549 – 2559 (EER ≥ 11.0)
+const affNote = (which) => `<p class="src">ลิงก์สินค้าในกรอบนี้เป็น<b>ลิงก์ affiliate ของ Shopee</b> ถ้าซื้อผ่านลิงก์ เว็บนี้ได้ค่าคอมมิชชันจาก Shopee (ส่วนใหญ่ 2% ของยอด) ราคาที่คุณจ่ายเท่าเดิม ไม่มีร้านค้าจ้างให้ลง เราเลือกจากสเปกที่ตรวจได้ ${which} ราคาและสต็อกอ่านจากหน้าร้านวันที่ ${PRICE_DATE} ราคาเปลี่ยนได้ทุกวัน ให้ดูราคาจริงที่ร้านก่อนซื้อ</p>`;
+const affTop = '<p class="hint" style="margin:4px 0 8px">ลิงก์สินค้าด้านล่างเป็นลิงก์ affiliate (เว็บได้ค่าคอมมิชชันจาก Shopee ราคาเท่าเดิม) รายละเอียดอยู่ท้ายกรอบนี้</p>';
+const buyBtn = (p) => `<a class="buybtn" href="${p.aff}" rel="sponsored nofollow noopener" target="_blank">ดูราคาล่าสุดที่ร้าน (Shopee)</a>`;
+const buyCard = (p, extra) => `<div class="buy"><div class="nm">${p.name}</div><div class="meta">${p.shop}${p.label ? ' · ' + p.label : ''}</div><div class="meta">${p.proof}</div>${extra || ''}<div class="pr">฿${f0(p.price)} <small>${p.priceNote}${p.priceNote ? ' · ' : ''}${PRICE_DATE}</small></div>${buyBtn(p)}</div>`;
+// air: monthly kWh of a 12,000 BTU unit at full capacity, `seer` BTU/Wh
+const airK = (seer, h = 8, d = 30) => Math.round(K.kwh(K.airWatts(12000, seer), h, d));
+const airSaveYear = (seer, oldEer = OLD_EER, months = 8, h = 8, base = 250) => months * (K.addOn(base, airK(oldEer, h), '1.2').extra - K.addOn(base, airK(seer, h), '1.2').extra);
+const MARGINAL = K.bill({ units: 300 }).nextUnit; // baht per extra unit for a house on 300 units
+const ledYear = (oldW, newW = 9.5, h = 5) => (oldW - newW) * h * 365 / 1000;
 
 /* ---------- pages ---------- */
 const pages = [];
@@ -150,7 +173,19 @@ pages.push(page({
 <h3>กรณีหนักสุด: กินไฟเต็ม 1,100 วัตต์ทุกชั่วโมงที่เปิด (12,000 BTU)</h3>
 <div class="tbl"><table><thead><tr><th>12,000 BTU</th><th class="n">4 ชม./วัน</th><th class="n">8 ชม./วัน</th><th class="n">12 ชม./วัน</th></tr></thead><tbody><tr><td>1,100 วัตต์</td>${[4, 8, 12].map((h) => `<td class="n">${f0(K.addOn(250, Math.round(K.kwh(1100, h, 30)), '1.2').extra)}</td>`).join('')}</tr></tbody></table></div>
 <p class="src">หน่วย: บาทต่อเดือน 30 วัน บ้านใช้ไฟอื่น 250 หน่วย อัตรา 1.2 Ft ${T.ftNow.satang} สต. รวม VAT ค่า SEER 20 เป็นค่าตัวอย่าง ใช้ค่าบนฉลากเครื่องคุณจะแม่นกว่า</p>
-${srcList(['pea', 'mea', 'meaFt', 'mitsu'])}`,
+<h2 id="save">ประหยัดได้เท่าไร ถ้าเปลี่ยนแอร์เก่าเป็นอินเวอร์เตอร์</h2>
+<p>ถ้ากำลังคิดจะเปลี่ยนแอร์เครื่องเก่า คำถามสำคัญคือเครื่องใหม่จะคืนทุนกี่ปี เราคิดด้วยวิธีเดียวกับเครื่องคำนวณด้านบน (ส่วนที่บิลทั้งบ้านลดลงจริง) เทียบแอร์ 12,000 BTU ระบบธรรมดาฉลากเบอร์ 5 รุ่นที่ขายช่วงปี 2549–2554 (เกณฑ์ กฟผ. ตอนนั้นคือ EER อย่างน้อย 11.0 ส่วนปี 2555–2559 คือ 11.6) กับแอร์อินเวอร์เตอร์ที่คุณเล็งไว้ เราใส่ตัวอย่างไว้ 2 รุ่น เพราะผู้ผลิตเปิดค่า SEER ไว้บนเว็บทางการและขายในร้านทางการบน Shopee ถ้าเล็งยี่ห้ออื่น ใส่ค่า SEER จากฉลากและราคาในช่อง "เครื่องที่คุณเล็งไว้"</p>
+<div class="card" id="savecalc"><div class="row3"><div><label for="oldeer">ค่า EER/SEER แอร์เครื่องเดิม <span class="hint">ดูฉลากเก่า</span></label><input id="oldeer" type="number" inputmode="decimal" value="${OLD_EER}"></div><div><label for="months">เปิดแอร์ปีละกี่เดือน</label><input id="months" type="number" inputmode="numeric" value="8"></div><div><label for="shours">วันละกี่ชั่วโมง</label><input id="shours" type="number" inputmode="decimal" value="8"></div></div><div class="row3"><div><label for="myseer">เครื่องที่คุณเล็งไว้: SEER</label><input id="myseer" type="number" inputmode="decimal" placeholder="ดูฉลากเบอร์ 5"></div><div><label for="myprice">ราคา (บาท)</label><input id="myprice" type="number" inputmode="numeric" placeholder="ไม่รวมติดตั้ง"></div><div><label for="load">แอร์ทำงานเฉลี่ยกี่ % ของกำลัง</label><input id="load" type="number" inputmode="numeric" value="100"></div></div><div id="myout" class="k" style="margin-top:8px"></div><p class="hint" style="margin:6px 0 0">คิดจากหน่วยไฟอื่นของบ้าน อัตราค่าไฟ และค่า Ft ที่กรอกไว้ด้านบน ถ้าไม่รู้ค่าเครื่องเดิม แอร์ธรรมดาอายุ 15–20 ปี ใส่ 11 อายุ 10–14 ปี ใส่ 11.6 ช่อง % ใส่ 100 คือกรณีแอร์เดินเต็มกำลังทุกชั่วโมงที่เปิด ห้องที่เย็นแล้วมักเดินน้อยกว่านี้ ลองใส่ 60 เพื่อดูกรณีประหยัดได้น้อย</p></div>
+<p class="callout">ตัวเลขด้านล่างเป็นกรณีแอร์เดินเต็มกำลังทุกชั่วโมงที่เปิด (ถ้าไม่แก้ช่อง %) และ<b>ยังไม่รวมค่าติดตั้ง</b>ซึ่งมักอยู่ราวหลักพันบาท ใช้งานจริงมักประหยัดได้น้อยกว่านี้</p>
+${affTop}
+<div id="saveout">
+${buyCard(BUY.eco, `<div class="meta">SEER ${BUY.eco.seer} · ประหยัดราว <b data-save="eco" data-seer="${BUY.eco.seer}" data-price="${BUY.eco.price}">${f0(airSaveYear(BUY.eco.seer))}</b> บาท/ปี · คืนทุนราว <b data-pay="eco">${(BUY.eco.price / airSaveYear(BUY.eco.seer)).toFixed(1)}</b> ปี</div>`)}
+${buyCard(BUY.pro, `<div class="meta">SEER ${BUY.pro.seer} · ประหยัดราว <b data-save="pro" data-seer="${BUY.pro.seer}" data-price="${BUY.pro.price}">${f0(airSaveYear(BUY.pro.seer))}</b> บาท/ปี · คืนทุนราว <b data-pay="pro">${(BUY.pro.price / airSaveYear(BUY.pro.seer)).toFixed(1)}</b> ปี</div>`)}
+</div>
+<p id="savediff" data-label="">รุ่น 3 ดาวแพงกว่า ${f0(BUY.pro.price - BUY.eco.price)} บาท แต่ประหยัดเพิ่มอีกราว ${f0(airSaveYear(BUY.pro.seer) - airSaveYear(BUY.eco.seer))} บาท/ปี ส่วนต่างราคาจึงคืนทุนในราว ${((BUY.pro.price - BUY.eco.price) / (airSaveYear(BUY.pro.seer) - airSaveYear(BUY.eco.seer))).toFixed(1)} ปี ยิ่งเปิดแอร์น้อย รุ่นถูกกว่ายิ่งคุ้มกว่า</p>
+<p class="callout"><b>ข้อจำกัดอื่น</b> (1) ช่อง % เป็นค่าเฉลี่ยคร่าว ๆ แอร์ธรรมดาตัดต่อคอมเพรสเซอร์ ส่วนอินเวอร์เตอร์ลดรอบ จึงประหยัดต่างกันตามห้อง (2) EER ของแอร์เก่าวัดที่สภาวะเดียว ส่วน SEER ของแอร์ใหม่เป็นค่าเฉลี่ยตามฤดู เทียบกันได้แค่คร่าว ๆ (3) แอร์เก่าที่ไม่ได้ล้างหรือน้ำยาพร่องกินไฟมากกว่าฉลาก (4) ราคายังไม่รวมค่าติดตั้งและค่ารื้อเครื่องเก่า (5) ถ้าแอร์เดิมเป็นอินเวอร์เตอร์อยู่แล้ว ใส่ค่า SEER ของเครื่องเดิม ส่วนต่างจะน้อยมากและมักไม่คุ้มเปลี่ยน วิธีที่แม่นที่สุดคือจดมิเตอร์ก่อนและหลังเปิดแอร์ 1 คืน (อย่าใช้ปลั๊กอัจฉริยะวัดแอร์ เพราะแอร์ต้องต่อวงจรเฉพาะ)</p>
+${affNote('แอร์ทั้งสองรุ่นขายโดยร้านทางการของ Xiaomi บน Shopee')}
+${srcList(['pea', 'mea', 'meaFt', 'mitsu', 'egat', 'miEco', 'miPro'])}`,
   faqs: [
     ['แอร์ 12000 BTU กินไฟเดือนละกี่บาท?', `อินเวอร์เตอร์ SEER 20 เปิดวันละ 8 ชั่วโมง ในบ้านที่ใช้ไฟอื่น 250 หน่วย บิลจะเพิ่มราว ${f0(K.addOn(250, 144, '1.2').extra)} บาทต่อเดือนตามค่าเฉลี่ยบนฉลาก ถ้าห้องร้อนจนแอร์กินไฟเต็ม 1,100 วัตต์ทุกชั่วโมง จะเพิ่มราว ${f0(K.addOn(250, 264, '1.2').extra)} บาท ค่าจริงส่วนใหญ่อยู่ระหว่างสองตัวเลขนี้`],
     ['แอร์ 12000 BTU กินไฟกี่วัตต์?', 'ตอนคอมเพรสเซอร์ทำงานเต็มที่ บทความของ Mitsubishi Heavy Duty ระบุราว 900–1,100 วัตต์ (อินเวอร์เตอร์) และ 1,000–1,200 วัตต์ (ระบบธรรมดา) เมื่อห้องเย็นแล้วอินเวอร์เตอร์จะลดรอบและกินไฟน้อยลง ค่ากลางที่เราใช้คือ BTU ÷ SEER บนฉลาก เช่น SEER 20 ได้ราว 600 วัตต์'],
@@ -174,6 +209,22 @@ ${ftSelect}</div>
 <p>"ถ้าเลิกใช้ ประหยัด" คือบิลทั้งบ้านลดลงเท่าไรถ้าไม่มีเครื่องนั้น ซึ่งแม่นกว่าการคูณหน่วยกับราคาเฉลี่ย เพราะหน่วยที่ตัดออกเป็นหน่วยแพงที่สุดของเดือน</p>
 <p class="callout">ตู้เย็นไม่ได้กินไฟเต็มวัตต์ตลอด 24 ชั่วโมง ให้ใช้ค่า kWh/ปี บนฉลากเบอร์ 5 หาร 8.76 จะได้วัตต์เฉลี่ย (เช่น 300 kWh/ปี ≈ 34 วัตต์) เครื่องที่มีมอเตอร์หรือฮีตเตอร์ตัดต่อ เช่นเครื่องทำน้ำอุ่นและเตารีด ก็กินไฟน้อยกว่าวัตต์บนป้ายเล็กน้อย</p>
 <h2>สูตร</h2><p>หน่วยต่อเดือน = วัตต์ × จำนวนเครื่อง × ชั่วโมงต่อวัน × วันต่อเดือน ÷ 1,000</p>
+<h2 id="save">เปลี่ยนเครื่องไหนแล้วประหยัดจริง</h2>
+<p>ก่อนซื้ออะไรใหม่ ให้รู้ก่อนว่าเครื่องไหนกินไฟจริง แล้วค่อยดูว่าเปลี่ยนแล้วคุ้มไหม</p>
+<p>ตัวเลขในส่วนนี้คิดหน่วยละ ${f2(MARGINAL)} บาท ซึ่งเป็นราคาของหน่วยที่ลดลงในบ้านที่ใช้ไฟราว 300 หน่วยต่อเดือน (อัตรา 1.2 รวม Ft และ VAT) บ้านที่ใช้ไม่เกิน 200 หน่วยจะประหยัดได้น้อยกว่านี้ เพราะหน่วยที่ลดลงอยู่ในขั้นราคาถูก</p>
+${affTop}
+<h3>1. วัดก่อน: ปลั๊กวัดไฟ</h3>
+${buyCard(BUY.plug, '<div class="meta">ตัวปลั๊ก<b>ไม่ได้ทำให้ประหยัดเอง</b> ประโยชน์คือบอกวัตต์และหน่วยไฟจริงของเครื่องที่เสียบ แล้วเอาตัวเลขมาใส่เครื่องคำนวณด้านบน เช่นเสียบตู้เย็นเครื่องเก่าไว้ 24 ชั่วโมง ได้กี่หน่วยคูณ 365 คือหน่วยต่อปีของจริง ตัวปลั๊กเองก็ใช้ไฟเล็กน้อยตลอดเวลา ห้ามใช้กับแอร์ เครื่องทำน้ำอุ่น ฮีตเตอร์ หรือสายชาร์จรถไฟฟ้า ดูพิกัดกระแสบนกล่องก่อนเสียบเครื่องที่กินไฟมาก</div>')}
+<h3>2. หลอดไฟ LED แทนหลอดเก่า</h3>
+<div class="tbl"><table><thead><tr><th>หลอดเดิม → LED 9.5 วัตต์ (เปิดวันละ 5 ชม.)</th><th class="n">หน่วย/ปี ที่ลดลง</th><th class="n">ประหยัด/ปี ต่อหลอด</th><th class="n">คืนทุน</th></tr></thead><tbody>
+${[['หลอดไส้ 60 วัตต์', 60], ['หลอดตะเกียบ (คอมแพคฟลูออเรสเซนต์) 18 วัตต์', 18], ['หลอดตะเกียบ 14 วัตต์', 14]].map(([n, w]) => { const k = ledYear(w); const b = k * MARGINAL; return `<tr><td>${n}</td><td class="n">${f0(k)}</td><td class="n">${f0(b)} บาท</td><td class="n">${b > 0 ? (BUY.led.price / b < 1 ? Math.round(BUY.led.price / b * 12) + ' เดือน' : (BUY.led.price / b).toFixed(1) + ' ปี') : '—'}</td></tr>`; }).join('')}
+</tbody></table></div>
+<p>สรุปตรง ๆ: เปลี่ยนจากหลอดไส้คุ้มทันที แต่ถ้าบ้านใช้หลอดตะเกียบอยู่แล้ว เงินที่ประหยัดต่อหลอดน้อย รอให้หลอดเดิมเสียแล้วค่อยเปลี่ยนก็พอ หลอดนี้ให้แสง 1,055 ลูเมน สว่างกว่าหลอดไส้ 60 วัตต์ เปลี่ยนแล้วจึงไม่มืดลง</p>
+${buyCard(BUY.led)}
+<h3>3. ตู้เย็นเก่า vs ตู้เย็นฉลากเบอร์ 5 รุ่นใหม่</h3>
+<p>ตู้เย็นเปิดตลอด 24 ชั่วโมง จึงเป็นเครื่องที่คุ้มเปลี่ยนถ้าเครื่องเก่ากินไฟมาก ให้วัดตู้เดิมด้วยปลั๊กวัดไฟ 1–2 วัน แล้วเทียบกับค่า kWh/ปี บนฉลากเบอร์ 5 ของรุ่นที่สนใจ (ดูในรูปฉลากบนหน้าร้าน) ส่วนต่างทุก 100 หน่วยต่อปี = ประหยัดราว ${f0(100 * MARGINAL)} บาท/ปี ตู้เย็นราคา 9,000 บาทที่ประหยัดได้ 200 หน่วยต่อปี จึงคืนทุนราว ${(9000 / (200 * MARGINAL)).toFixed(0)} ปี ถ้าตู้เดิมยังดีอยู่ การเปลี่ยนเพื่อประหยัดค่าไฟอย่างเดียวมักไม่คุ้ม เราไม่ใส่ลิงก์ตู้เย็นเพราะยังอ่านค่า kWh/ปี ของรุ่นที่ขายบน Shopee จากหน้าร้านเป็นตัวเลขที่ตรวจได้ไม่ครบ</p>
+<p>แอร์คือเครื่องที่ประหยัดได้มากที่สุดในบ้านส่วนใหญ่ ดู<a href="/air/#save">ประหยัดได้เท่าไรถ้าเปลี่ยนแอร์</a></p>
+${affNote('หลอดไฟขายโดยร้านทางการของ Philips ส่วนปลั๊กวัดไฟขายโดยร้านทั่วไปที่ให้ประกัน 1 ปี')}
 ${srcList(['pea', 'mea', 'meaFt'])}`,
   faqs: [
     ['เครื่องทำน้ำอุ่นกินไฟเดือนละเท่าไร?', `เครื่อง 4,500 วัตต์ อาบวันละ 18 นาที (0.3 ชม.) ใช้ราว 40 หน่วยต่อเดือน ในบ้านที่ใช้ไฟ 300 หน่วย บิลจะเพิ่มราว ${f0(K.addOn(300, 40, '1.2').extra)} บาท`],
@@ -228,6 +279,9 @@ ${ftSelect}</div>
 <h2>วิธีคิด</h2>
 <p>หน่วยไฟจากปลั๊ก = กม. × kWh ต่อ 100 กม. ÷ 100 ÷ (1 − % สูญเสีย) แล้วคิดบิลบ้านก่อนและหลังเพิ่มหน่วยนี้ ส่วนต่างคือค่าชาร์จ ค่า "15 kWh/100 กม." และ "สูญเสีย 10%" เป็นค่าตัวอย่าง ให้ใช้ตัวเลขจากแอปรถและเครื่องชาร์จของคุณ</p>
 <p>ถ้าเปลี่ยนเป็นมิเตอร์ TOU แล้วชาร์จช่วง Off Peak จ่ายหน่วยละ ${f2(offU)} บาท แต่ไฟส่วนอื่นของบ้านที่ใช้ช่วงกลางวันวันธรรมดาจะแพงขึ้นเป็น ${f2(peakU)} บาท ต้องคิดทั้งบ้านที่ <a href="/tou/">หน้า TOU คุ้มไหม</a></p>
+<h2 id="save">ประหยัดได้เท่าไร ถ้าชาร์จช่วง Off Peak</h2>
+<p>ตัวอย่างวิ่ง 1,500 กม./เดือน ใช้ไฟชาร์จราว 250 หน่วย ในบ้านที่ใช้ไฟอื่น 300 หน่วย: อัตราปกติ ไฟชาร์จส่วนนี้ราว ${f0(Math.round(K.addOn(300, 250, '1.2').extra * 12 / 100) * 100)} บาท/ปี ถ้าเป็นมิเตอร์ TOU และชาร์จช่วง Off Peak ทั้งหมด ราว ${f0(Math.round(250 * offU * 12 / 100) * 100)} บาท/ปี ต่างกันราว ${f0(Math.round(K.addOn(300, 250, '1.2').extra * 12 / 100) * 100 - Math.round(250 * offU * 12 / 100) * 100)} บาท/ปี แต่ไฟส่วนอื่นของบ้านที่ใช้ช่วงกลางวันวันธรรมดาจะแพงขึ้น และต้องจ่ายค่าเปลี่ยนมิเตอร์ ต้องคิดรวมทั้งบ้านที่<a href="/tou/">หน้า TOU คุ้มไหม</a></p>
+<p class="callout"><b>หน้านี้ไม่มีลิงก์ขายของ</b> เงินที่ประหยัดมาจากมิเตอร์ TOU และการตั้งเวลาชาร์จ ซึ่งรถไฟฟ้าส่วนใหญ่และเครื่องชาร์จติดผนังมีอยู่แล้ว ไม่ต้องซื้ออุปกรณ์เพิ่ม และอย่าเสียบสายชาร์จรถผ่านปลั๊กพ่วงหรือปลั๊กอัจฉริยะ เพราะกินไฟสูงต่อเนื่องหลายชั่วโมง การติดตั้งเครื่องชาร์จควรให้ช่างไฟและการไฟฟ้าตรวจขนาดมิเตอร์และสายก่อน</p>
 ${srcList(['pea', 'mea', 'meaFt'])}`,
   faqs: [
     ['ชาร์จรถไฟฟ้าที่บ้านเดือนละกี่บาท?', `ถ้าวิ่ง 1,500 กม. รถใช้ไฟ 15 kWh/100 กม. สูญเสีย 10% จะใช้ไฟราว 250 หน่วย ในบ้านที่ใช้ไฟอยู่แล้ว 300 หน่วย บิลจะเพิ่มราว ${f0(K.addOn(300, 250, '1.2').extra)} บาท ถ้ามิเตอร์ TOU และชาร์จช่วง Off Peak ค่าชาร์จส่วนนี้ราว ${f0(250 * offU)} บาท`],
@@ -289,6 +343,8 @@ pages.push(page({
 <ul><li>สิทธิไฟฟรี 50 หน่วยของผู้ถือบัตรสวัสดิการแห่งรัฐ</li><li>ผู้ใช้ไฟประเภทธุรกิจขนาดกลางขึ้นไป (ประเภท 3 ขึ้นไป) และประเภท 2 ที่ต่อแรงดัน 12 kV ขึ้นไป</li><li>บ้านมิเตอร์ 5 แอมป์ที่ถูกย้ายอัตราหลังใช้เกิน 150 หน่วย 3 เดือนติด (เลือกอัตราตามบิลเอง)</li><li>ส่วนลดหรือมาตรการพิเศษเฉพาะเดือน</li><li>กรณีมิเตอร์อยู่ด้านแรงต่ำของหม้อแปลงของผู้ใช้เอง (TOU บวกหน่วยเพิ่ม 2%)</li></ul>
 <h2>การอัปเดต</h2>
 <p>กกพ. ทบทวนค่า Ft ทุก 4 เดือน เมื่อมีประกาศงวดใหม่หรืออัตราใหม่ เราจะแก้ตัวเลขและวันที่ด้านล่างของทุกหน้า ถ้าพบตัวเลขผิด แจ้งได้ที่ <a href="https://github.com/saranpol/kafai/issues" rel="noopener">GitHub ของเว็บนี้</a></p>
+<h2>รายได้ของเว็บ</h2>
+<p>หน้าแอร์และหน้าเครื่องใช้ไฟฟ้ามีกรอบ "ประหยัดได้เท่าไร" ที่ลิงก์ไปสินค้าบน Shopee ด้วยลิงก์ affiliate ถ้าซื้อผ่านลิงก์ เว็บได้ค่าคอมมิชชัน (ส่วนใหญ่ 2% ของยอด) ราคาที่คุณจ่ายเท่าเดิม ไม่มีร้านค้าจ้างให้ลง ตัวเลขประหยัดคิดด้วยสูตรเดียวกับเครื่องคำนวณ และเราเขียนกรณีที่ไม่คุ้มเปลี่ยนไว้ด้วย เครื่องคำนวณทุกหน้าใช้ได้ฟรีโดยไม่ต้องซื้ออะไร</p>
 <h2>ใครทำ</h2>
 <p>ทีมเล็กของ fa.fan ใช้ AI ช่วยเขียนโค้ดและข้อความ ตัวเลขทุกตัวตรวจกับเอกสารต้นทางและมีชุดทดสอบอัตโนมัติ โค้ดเปิดดูได้บน GitHub</p>
 ${srcList(['pea', 'peaNews', 'mea', 'meaNew', 'meaFt', 'erc', 'meaCalc', 'ktc'])}`,
