@@ -266,6 +266,31 @@
     preset('area', 'a'); preset('ceil', 'c'); preset('lvl', 'l'); preset('mine', 'm');
     on(['area', 'ceil', 'lvl', 'mine', 'pw'], calc);
   }
+  /* ---------- page: powerbank (mAh -> Wh vs CAAT regulation no. 122) ---------- */
+  function pagePowerbank() {
+    var fw = function (x) { return Number(x).toLocaleString('th-TH', { maximumFractionDigits: 1 }); };
+    function calc() {
+      var mah = Math.max(0, num('mah', 0)), volt = Number($('volt').value), whL = Math.max(0, num('wh', 0));
+      var cnt = Math.max(1, Math.round(num('cnt', 1))), labv = $('lab').value, lab = labv !== '0', phone = Math.max(0, num('phone', 0));
+      var P = K.powerbank(mah, volt, whL, cnt, lab);
+      if (P.level === 'none') { $('out').innerHTML = '<div class="k">ใส่ความจุ mAh หรือค่า Wh บนฉลาก</div>'; return; }
+      var h = '<div class="k">' + (P.fromLabel ? 'ใช้ค่า Wh บนฉลาก' : f0(mah) + ' mAh × ' + volt + ' V ÷ 1,000') + '</div>' +
+        '<div class="big">' + fw(P.wh) + ' <small>Wh ต่อก้อน</small></div><p style="margin:10px 0 0">';
+      if (P.level === 'nolabel') h += '<b>ขึ้นเครื่องไม่ได้</b> ข้อ 9 ของข้อกำหนดห้ามนำก้อนที่ไม่ระบุค่า Wh ตรวจสอบไม่ได้ หรืออ่านไม่ชัดขึ้นเครื่อง ทั้งถือขึ้นและโหลด ถึงความจุจริงจะไม่เกินเกณฑ์ก็ตาม ถ้าจะบิน ต้องใช้ก้อนที่ฉลากอ่านออก <a href="#buy">ดูตัวอย่างก้อนที่ไม่เกิน 100 Wh</a>';
+      if (P.level === 'ok') h += '<b>ถือขึ้นเครื่องได้ ไม่ต้องขออนุญาต</b> (ไม่เกิน 100 Wh) ' + (P.wh > 95 ? 'แต่ชิดเส้น 100 Wh มาก ดูค่า Wh ที่พิมพ์บนตัวเครื่องอีกครั้ง ถ้าฉลากเขียนเกิน 100 ต้องขออนุญาต ' : '') + (labv === 'm' ? '' : 'ถ้าก้อนนี้คือก้อนที่มีอยู่แล้ว <b>ไม่ต้องซื้อใหม่</b>');
+      if (P.level === 'ask') h += '<b>ต้องได้รับอนุญาตจากสายการบินก่อนเดินทาง</b> (เกิน 100 แต่ไม่เกิน 160 Wh) แจ้งสายการบินล่วงหน้า หรืออย่างช้าตอนเช็กอิน พร้อมค่า Wh และจำนวนก้อน สายการบินปฏิเสธได้ <a href="#ask">ดูวิธีขอ</a> ถ้าไม่อยากขอทุกเที่ยว ให้พกก้อนที่ไม่เกิน 100 Wh แทน ที่ ' + volt + ' V คือไม่เกินราว ' + f0(P.maxMah) + ' mAh <a href="#buy">ดูตัวอย่าง 20,000 mAh (74 Wh)</a>';
+      if (P.level === 'ban') h += '<b>ขึ้นเครื่องไม่ได้</b> (เกิน 160 Wh) ทั้งถือขึ้นและโหลดใต้ท้องเครื่อง ถ้าต้องมีไฟสำรองตอนเดินทาง ต้องใช้ก้อนที่ไม่เกิน 100 Wh <a href="#buy">ดูตัวอย่าง 20,000 mAh (74 Wh)</a>';
+      h += '</p>';
+      if (P.tooMany) h += '<p style="margin:10px 0 0"><b>' + f0(cnt) + ' ก้อนเกินจำนวน</b> ข้อกำหนดให้คนละไม่เกิน 2 ก้อน เอาขึ้นเครื่องได้แค่ 2 ก้อน ก้อนที่เกินต้องทิ้งไว้ที่บ้าน หรือให้ผู้ร่วมเดินทางถือแทนโดยแต่ละคนไม่เกิน 2 ก้อน</p>';
+      if (labv === 'm' && (P.level === 'ok' || P.level === 'ask')) h += '<p style="margin:10px 0 0"><b>ฉลากมีแต่ mAh ยังไม่แน่ว่าผ่าน</b> ข้อ 9 ของข้อกำหนดเขียนว่าค่า Wh ต้องระบุไว้และตรวจสอบได้ และไม่ได้เขียนว่า mAh ใช้แทนได้หรือไม่ ผลข้างบนเป็นค่าที่เราคำนวณให้ เราไม่รู้ว่าจุดตรวจจะรับฉลากแบบนี้หรือไม่ ให้ถามสายการบินก่อนวันบิน</p>';
+      if (P.level === 'ok' || P.level === 'ask') h += '<p class="k" style="margin:10px 0 0">ต้องถือขึ้นเครื่อง ห้ามโหลด · ห้ามเก็บในช่องเหนือศีรษะ · ห้ามใช้หรือชาร์จบนเครื่อง · สายการบินอาจเข้มกว่านี้ได้</p>';
+      if (phone && mah) h += '<p class="k" style="margin:10px 0 0">ชาร์จมือถือแบต ' + f0(phone) + ' mAh ได้ราว ' + fw(mah * 0.65 / phone) + ' รอบ (ค่าประมาณ: พาวเวอร์แบงก์จ่ายไฟได้จริงราว 60–70% ของ mAh บนกล่อง เพราะต้องแปลงแรงดันจาก 3.7 เป็น 5 โวลต์ และเสียไปในวงจรอีกส่วนหนึ่ง เราใช้ 65% และไม่ได้วัดเอง)</p>';
+      $('out').innerHTML = h;
+      share({ m: mah, v: volt, w: whL || '', n: cnt, l: labv });
+    }
+    preset('mah', 'm'); preset('volt', 'v'); preset('wh', 'w'); preset('cnt', 'n'); preset('lab', 'l');
+    on(['mah', 'volt', 'wh', 'cnt', 'lab', 'phone'], calc);
+  }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   /* ---------- page: TOU ---------- */
@@ -316,5 +341,5 @@
 
   fillFt();
   var page = document.body.getAttribute('data-page');
-  ({ bill: pageBill, air: pageAir, appliances: pageAppl, tou: pageTou, ev: pageEv, plug: pagePlug, purifier: pagePurifier }[page] || function () {})();
+  ({ bill: pageBill, air: pageAir, appliances: pageAppl, tou: pageTou, ev: pageEv, plug: pagePlug, purifier: pagePurifier, powerbank: pagePowerbank }[page] || function () {})();
 })();

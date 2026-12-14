@@ -158,7 +158,19 @@
     return best;
   }
 
+  /* Power bank on a plane, CAAT regulation no. 122 (issued 4 Jun 2026). The rule counts watt-hours:
+     Wh = mAh x cell volts / 1000 (3.7 V nominal for most lithium cells); a Wh figure printed on the label wins.
+     level: nolabel (no readable rating: not allowed on board), ok (<= 100 Wh), ask (> 100 to 160 Wh: airline
+     permission before travel), ban (> 160 Wh). tooMany: more than 2 power banks per passenger. */
+  function powerbank(mah, volt, whLabel, count, labelled) {
+    mah = Math.max(0, Number(mah) || 0); volt = Number(volt) || 3.7; whLabel = Math.max(0, Number(whLabel) || 0);
+    count = Math.max(1, Math.round(Number(count) || 1));
+    var wh = whLabel || Math.round(mah * volt) / 1000;
+    return { wh: wh, fromLabel: !!whLabel, maxMah: Math.floor(100 / volt * 1000), tooMany: count > 2,
+      level: !wh ? 'none' : labelled === false ? 'nolabel' : wh <= 100 ? 'ok' : wh <= 160 ? 'ask' : 'ban' };
+  }
+
   var api = { T: T, bill: bill, billTou: billTou, addOn: addOn, kwh: kwh, airWatts: airWatts,
-    touBreakEven: touBreakEven, tiered: tiered, r2: r2, plugLoad: plugLoad, purifier: purifier, purifierPick: purifierPick };
+    touBreakEven: touBreakEven, tiered: tiered, r2: r2, plugLoad: plugLoad, purifier: purifier, purifierPick: purifierPick, powerbank: powerbank };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.KF = api;
 })(this);

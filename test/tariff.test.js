@@ -122,3 +122,24 @@ test('purifier sizing: AHAM 2/3 rule is 5 air changes, smoke rule 7.5', () => {
   assert.strictEqual(KF.purifierPick(m, 550), 5); // the 600 model costs more than the 810 one
   assert.strictEqual(KF.purifierPick(m, 1200), -1);
 });
+
+test('power bank: Wh = mAh x 3.7 / 1000, CAAT tiers at 100 and 160 Wh', () => {
+  assert.strictEqual(KF.powerbank(10000).wh, 37);
+  assert.strictEqual(KF.powerbank(20000).wh, 74);
+  assert.strictEqual(KF.powerbank(20000).level, 'ok');
+  assert.strictEqual(KF.powerbank(27000).wh, 99.9);
+  assert.strictEqual(KF.powerbank(27000).level, 'ok');
+  assert.strictEqual(KF.powerbank(30000).wh, 111);
+  assert.strictEqual(KF.powerbank(30000).level, 'ask');
+  assert.strictEqual(KF.powerbank(40000).level, 'ask'); // 148 Wh
+  assert.strictEqual(KF.powerbank(50000).level, 'ban'); // 185 Wh
+  assert.strictEqual(KF.powerbank(26000, 3.85).level, 'ask'); // 100.1 Wh
+  assert.strictEqual(KF.powerbank(20000, 3.7, 0, 1, false).level, 'nolabel');
+  assert.strictEqual(KF.powerbank(0, 3.7, 99).level, 'ok'); // label Wh wins
+  assert.strictEqual(KF.powerbank(20000, 3.7, 160).level, 'ask');
+  assert.strictEqual(KF.powerbank(20000, 3.7, 160.5).level, 'ban');
+  assert.strictEqual(KF.powerbank(10000, 3.7, 0, 3).tooMany, true);
+  assert.strictEqual(KF.powerbank(10000, 3.7, 0, 2).tooMany, false);
+  assert.strictEqual(KF.powerbank(10000).maxMah, 27027);
+  assert.strictEqual(KF.powerbank(0).level, 'none');
+});
