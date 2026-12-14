@@ -162,6 +162,65 @@
     }
     on(['other', 'days', 'type', 'ft'], calc);
   }
+  /* ---------- page: plug (power strip load) ---------- */
+  var PLUGSETS = [
+    ['คอมพิวเตอร์ตั้งโต๊ะ + จอ', 200], ['ทีวี LED 43–55 นิ้ว', 100], ['กาต้มน้ำไฟฟ้า', 1800], ['ไมโครเวฟ', 1200],
+    ['ฮีตเตอร์ / พัดลมลมร้อน', 2000], ['หม้อทอดไร้น้ำมัน', 1500], ['เตาแม่เหล็กไฟฟ้า', 2000], ['หม้อหุงข้าว (ช่วงหุง)', 700],
+    ['เตารีด', 1200], ['ไดร์เป่าผม', 1500], ['ผ้าห่มไฟฟ้า', 100], ['ที่ชาร์จโน้ตบุ๊ก', 65], ['ที่ชาร์จมือถือ', 20], ['พัดลมตั้งพื้น', 50]
+  ];
+  function pagePlug() {
+    var list = $('list');
+    function addRow(p) {
+      var d = document.createElement('div'); d.className = 'appl plugrow';
+      d.innerHTML = '<input class="a-n" aria-label="ชื่อเครื่อง" placeholder="ชื่อเครื่อง" value="' + (p ? p[0] : '') + '">' +
+        '<label class="w"><input class="a-w" aria-label="วัตต์" inputmode="decimal" placeholder="วัตต์" value="' + (p ? p[1] : '') + '"> วัตต์</label>' +
+        '<label class="ck"><input class="a-on" type="checkbox" checked> เปิดพร้อมกัน</label>' +
+        '<button class="x" type="button" aria-label="ลบ">×</button>';
+      d.querySelector('.x').onclick = function () { d.remove(); calc(); };
+      d.querySelectorAll('input').forEach(function (i) { i.addEventListener('input', calc); i.addEventListener('change', calc); });
+      list.appendChild(d);
+    }
+    var sel = $('preset');
+    sel.innerHTML = '<option value="">+ เพิ่มเครื่องจากรายการ…</option>' + PLUGSETS.map(function (p, i) { return '<option value="' + i + '">' + p[0] + ' (ราว ' + f0(p[1]) + ' วัตต์)</option>'; }).join('') + '<option value="x">+ เครื่องอื่น (กรอกเอง)</option>';
+    sel.onchange = function () { if (sel.value === 'x') addRow(null); else if (sel.value !== '') addRow(PLUGSETS[+sel.value]); sel.value = ''; calc(); };
+    [0, 1, 2, 3].forEach(function (i) { addRow(PLUGSETS[i]); });
+    [].slice.call(document.querySelectorAll('#sets button')).forEach(function (b) {
+      b.onclick = function () { list.innerHTML = ''; b.getAttribute('data-set').split(',').forEach(function (i) { addRow(PLUGSETS[+i]); }); calc(); $('out').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    });
+    function rated() { var v = $('strip').value; return v === 'x' ? Math.max(0, num('stripw', 0)) : Number(v); }
+    function calc() {
+      $('stripwrap').style.display = $('strip').value === 'x' ? '' : 'none';
+      var rows = [].slice.call(list.querySelectorAll('.plugrow')).map(function (d) {
+        var g = function (c) { var v = parseFloat(String(d.querySelector(c).value).replace(/,/g, '')); return isFinite(v) && v > 0 ? v : 0; };
+        return { n: d.querySelector('.a-n').value || 'เครื่องใช้ไฟฟ้า', w: g('.a-w'), on: d.querySelector('.a-on').checked };
+      }).filter(function (r) { return r.on && r.w > 0; });
+      var total = rows.reduce(function (s, r) { return s + r.w; }, 0), R = rated();
+      var L = K.plugLoad(total, R), L16 = K.plugLoad(total, 3600);
+      if (!total) { $('out').innerHTML = '<div class="k">เพิ่มเครื่องที่จะเสียบ แล้วติ๊ก "เปิดพร้อมกัน" เฉพาะเครื่องที่เปิดในเวลาเดียวกันจริง</div>'; return; }
+      if (!R) { $('out').innerHTML = '<div class="k">ใส่วัตต์ที่พิมพ์บนรางปลั๊กของคุณ (ดูป้ายใต้ราง เช่น 2300W หรือ 10A)</div>'; return; }
+      var big = rows.slice().sort(function (a, c) { return c.w - a.w; })[0];
+      var rest = K.plugLoad(total - big.w, R);
+      var head = { ok: 'รางนี้รับไหว', near: 'ใกล้เต็มพิกัด', over: 'เกินพิกัดของรางนี้' }[L.level];
+      var h = '<div class="k">เปิดพร้อมกัน ' + rows.length + ' รายการ = ' + f1(L.amps) + ' แอมป์ ที่ 230 โวลต์ · รางพิกัด ' + f0(R) + ' วัตต์</div>' +
+        '<div class="big">' + f0(total) + ' <small>วัตต์ · ' + f0(L.pct) + '% ของพิกัด</small></div>' +
+        '<div class="bar" aria-hidden="true"><i style="width:' + Math.min(100, L.pct) + '%;background:' + { ok: '#34d399', near: '#ffd23f', over: '#f87171' }[L.level] + '"></i></div>' +
+        '<p style="margin:10px 0 0"><b>' + head + '</b> ';
+      if (L.level === 'ok') h += 'เหลืออีก ' + f0(L.spare) + ' วัตต์ก่อนเต็มพิกัด ไม่ต้องซื้อรางใหม่เพราะเรื่องกำลังไฟ';
+      if (L.level === 'near') h += 'ยังไม่เกิน แต่เหลือแค่ ' + f0(L.spare) + ' วัตต์ ผู้ผลิตรางปลั๊กเองเตือนว่าไม่ควรใช้เต็มกำลังที่กำหนด ';
+      if (L.level === 'over') h += 'เกินไป ' + f0(-L.spare) + ' วัตต์ อย่าเปิดชุดนี้พร้อมกันบนรางนี้ ';
+      if (L.level !== 'ok') {
+        if (rows.length > 1) h += 'ถ้าย้าย "' + esc(big.n) + '" (' + f0(big.w) + ' วัตต์) ไปเสียบเต้ารับผนังอีกจุด โหลดบนรางนี้จะลดเหลือ ' + f0(total - big.w) + ' วัตต์ (' + f0(rest.pct) + '%)' + (rest.level === 'ok' ? ' ซึ่งรับไหว ' : ' ซึ่งยังสูงอยู่ ');
+        if (total > 3600) h += '</p><p style="margin:8px 0 0">รวม ' + f0(total) + ' วัตต์ เกินรางพิกัดสูงสุดที่ขายสำหรับบ้าน (16 แอมป์ / 3,600 วัตต์) และเกินเต้ารับผนัง 1 จุดด้วย <b>ไม่มีปลั๊กพ่วงรุ่นไหนแก้ได้</b> ต้องแยกเครื่องไปเต้ารับคนละจุด และถ้าเบรกเกอร์ตัดบ่อยให้ช่างไฟดูวงจร';
+        else if (R < 3600 && L16.level === 'ok') h += '</p><p style="margin:8px 0 0">ถ้าต้องเปิดพร้อมกันจริง รางพิกัด 16 แอมป์ / 3,600 วัตต์ รับชุดนี้ได้ที่ ' + f0(L16.pct) + '% <a href="#buy">ดูตัวอย่างด้านล่าง</a>';
+        else if (R < 3600) h += '</p><p style="margin:8px 0 0">รางพิกัด 16 แอมป์ / 3,600 วัตต์ รับได้แต่ใช้ถึง ' + f0(L16.pct) + '% ใกล้เต็มเหมือนกัน แยกเครื่องที่กินไฟมากสุดออกยังเป็นทางที่ดีกว่า';
+      }
+      h += '</p><div class="tbl"><table><thead><tr><th>เครื่องที่เปิดพร้อมกัน</th><th class="n">วัตต์</th><th class="n">แอมป์</th></tr></thead><tbody>';
+      rows.slice().sort(function (a, c) { return c.w - a.w; }).forEach(function (r) { h += '<tr><td>' + esc(r.n) + '</td><td class="n">' + f0(r.w) + '</td><td class="n">' + f1(r.w / 230) + '</td></tr>'; });
+      h += '</tbody></table></div>';
+      $('out').innerHTML = h;
+    }
+    on(['strip', 'stripw'], calc);
+  }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   /* ---------- page: TOU ---------- */
@@ -212,5 +271,5 @@
 
   fillFt();
   var page = document.body.getAttribute('data-page');
-  ({ bill: pageBill, air: pageAir, appliances: pageAppl, tou: pageTou, ev: pageEv }[page] || function () {})();
+  ({ bill: pageBill, air: pageAir, appliances: pageAppl, tou: pageTou, ev: pageEv, plug: pagePlug }[page] || function () {})();
 })();

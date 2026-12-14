@@ -86,3 +86,17 @@ test('TOU break-even share is between 0 and 1 for 500 units', () => {
 test('old tiers kept for comparison sum correctly', () => {
   assert.strictEqual(KF.r2(KF.tiered(300, KF.T.old12).total), KF.r2(150 * 3.2484 + 150 * 4.2218));
 });
+
+test('power strip load: 10 A / 2300 W and 16 A / 3600 W strips', () => {
+  const a = KF.plugLoad(200 + 100 + 1800 + 1200, 2300); // desk + TV + kettle + microwave
+  assert.strictEqual(a.watts, 3300);
+  assert.strictEqual(a.level, 'over');
+  assert.strictEqual(a.spare, -1000);
+  assert.strictEqual(Math.round(a.amps * 10) / 10, 14.3); // 3300 / 230
+  assert.strictEqual(KF.plugLoad(3300, 3600).level, 'near'); // 91.7 %
+  assert.strictEqual(KF.plugLoad(2880, 3600).level, 'ok'); // exactly 80 %
+  assert.strictEqual(KF.plugLoad(2300, 2300).level, 'near'); // full rating is not "ok"
+  assert.strictEqual(KF.plugLoad(3800, 3600).level, 'over'); // heater 2000 + kettle 1800
+  assert.strictEqual(KF.plugLoad(385, 2300).level, 'ok');
+  assert.strictEqual(KF.plugLoad(500, 0).level, 'none');
+});

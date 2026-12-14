@@ -129,7 +129,16 @@
     return hi;
   }
 
+  /* Power-strip load check: total watts switched on together vs the strip's rated watts (label, e.g. 2300 or 3600).
+     amps at `volts` (230 V nominal: the labels pair 10 A with 2300 W). level: ok (<=80 %), near (<=100 %), over. */
+  function plugLoad(watts, ratedW, volts) {
+    watts = Math.max(0, Number(watts) || 0); ratedW = Math.max(0, Number(ratedW) || 0); volts = Number(volts) || 230;
+    var pct = ratedW > 0 ? watts / ratedW * 100 : 0;
+    return { watts: watts, amps: watts / volts, pct: pct, spare: ratedW - watts,
+      level: ratedW <= 0 ? 'none' : pct <= 80 ? 'ok' : pct <= 100 ? 'near' : 'over' };
+  }
+
   var api = { T: T, bill: bill, billTou: billTou, addOn: addOn, kwh: kwh, airWatts: airWatts,
-    touBreakEven: touBreakEven, tiered: tiered, r2: r2 };
+    touBreakEven: touBreakEven, tiered: tiered, r2: r2, plugLoad: plugLoad };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.KF = api;
 })(this);
