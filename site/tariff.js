@@ -138,7 +138,27 @@
       level: ratedW <= 0 ? 'none' : pct <= 80 ? 'ok' : pct <= 100 ? 'near' : 'over' };
   }
 
+  /* Air-purifier sizing. CADR in m3/h, area in m2, ceiling height in m, ach = air changes per hour.
+     need = room volume x target ach. AHAM's 2/3 rule (CADR cfm >= 2/3 of sq ft at an 8 ft ceiling) is 5 ach;
+     its wildfire-smoke advice (CADR cfm = sq ft) is 7.5 ach. level: ok (>= target), close (>= 90 % of it), low. */
+  function purifier(area, height, ach, cadr) {
+    area = Math.max(0, Number(area) || 0); height = Math.max(0, Number(height) || 0); ach = Math.max(0, Number(ach) || 0);
+    cadr = Math.max(0, Number(cadr) || 0);
+    var vol = area * height, need = vol * ach, got = vol > 0 ? cadr / vol : 0;
+    return { volume: vol, need: need, ach: got,
+      level: !cadr || !need ? 'none' : cadr >= need ? 'ok' : cadr >= need * 0.9 ? 'close' : 'low' };
+  }
+  /* Cheapest model (items {cadr, price}) whose CADR meets `need`; ties go to the higher CADR; -1 when none does. */
+  function purifierPick(models, need) {
+    var best = -1;
+    for (var i = 0; i < models.length; i++) {
+      var m = models[i]; if (m.cadr < need) continue;
+      if (best < 0 || m.price < models[best].price || (m.price === models[best].price && m.cadr > models[best].cadr)) best = i;
+    }
+    return best;
+  }
+
   var api = { T: T, bill: bill, billTou: billTou, addOn: addOn, kwh: kwh, airWatts: airWatts,
-    touBreakEven: touBreakEven, tiered: tiered, r2: r2, plugLoad: plugLoad };
+    touBreakEven: touBreakEven, tiered: tiered, r2: r2, plugLoad: plugLoad, purifier: purifier, purifierPick: purifierPick };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.KF = api;
 })(this);

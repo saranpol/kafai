@@ -221,6 +221,51 @@
     }
     on(['strip', 'stripw'], calc);
   }
+  /* ---------- page: purifier (room size -> CADR needed) ---------- */
+  function pagePurifier() {
+    var M = JSON.parse($('out').getAttribute('data-m') || '[]');
+    var short = function (n) { return n.replace(/^(Xiaomi|Mijia) Smart /, ''); };
+    var fc = function (x) { return Number(x).toLocaleString('th-TH'); };
+    function calc() {
+      var area = Math.max(0, num('area', 0)), ceil = Math.max(0, num('ceil', 0)), ach = Number($('lvl').value);
+      var mine = Math.max(0, num('mine', 0)), pw = Math.max(0, num('pw', 0));
+      if (!area || !ceil) { $('out').innerHTML = '<div class="k">ใส่พื้นที่ห้องและความสูงเพดาน</div>'; return; }
+      var P = K.purifier(area, ceil, ach, mine), need = P.need;
+      var h = '<div class="k">ห้อง ' + f1(area) + ' ตร.ม. เพดาน ' + f1(ceil) + ' ม. = อากาศ ' + f1(P.volume) + ' ลบ.ม. × ' + f1(ach) + ' รอบต่อชั่วโมง</div>' +
+        '<div class="big">' + f0(need) + ' <small>ลบ.ม./ชม. คือ CADR ที่ต้องใช้</small></div>';
+      if (mine) {
+        h += '<p style="margin:10px 0 0"><b>เครื่อง CADR ' + f0(mine) + ' ในห้องนี้ได้ ' + f1(P.ach) + ' รอบต่อชั่วโมง</b> ';
+        if (P.level === 'ok') h += 'ถึงเกณฑ์ ' + f1(ach) + ' รอบแล้ว <b>ไม่ต้องซื้อเครื่องใหญ่กว่านี้</b>' + (ach < 7.5 ? ' (ลองเปลี่ยนเป็น "วันฝุ่นหนัก" เพื่อดูว่ายังพอไหม)' : '');
+        if (P.level === 'close') h += 'ต่ำกว่าเกณฑ์ ' + f1(ach) + ' รอบเล็กน้อย (ขาด ' + f0(need - mine) + ') ยังใช้ได้ถ้าปิดห้องสนิทและเปิดแรงสุด แต่ไม่เหลือเผื่อ และไม่พอถ้าจะเปิดโหมดเบา';
+        if (P.level === 'low') h += 'ไม่ถึงเกณฑ์ ' + f1(ach) + ' รอบ ขาดอีก ' + f0(need - mine) + ' ลบ.ม./ชม. เครื่องนี้เล็กไปสำหรับห้องนี้';
+        if (P.level !== 'ok') { var j = K.purifierPick(M, need - mine); h += ' <b>ถ้ามีเครื่องนี้อยู่แล้ว ไม่ต้องทิ้ง</b> CADR ของสองเครื่องในห้องเดียวกันบวกกันได้ เพิ่มอีกเครื่องที่ CADR ' + f0(need - mine) + ' ขึ้นไปก็ถึงเกณฑ์' + (j >= 0 ? ' เช่น ' + esc(short(M[j].n)) + ' (CADR ' + fc(M[j].cadr) + ' ราคา ' + f0(M[j].price) + ' บาท) รวมเป็น ' + fc(mine + M[j].cadr) : ''); }
+        h += '</p>';
+      }
+      var i = K.purifierPick(M, need);
+      if (M.length) {
+        h += '<p style="margin:10px 0 0">';
+        if (i < 0) h += 'ต้องใช้ CADR ' + f0(need) + ' เกินรุ่นใหญ่สุดในตารางตัวอย่าง (' + fc(M[M.length - 1].cadr) + ') <b>เครื่องเดียวไม่พอ</b> ใช้ 2 เครื่องวางคนละมุม หรือปิดประตูแบ่งห้องแล้วคำนวณเฉพาะส่วนที่ใช้จริง';
+        else {
+          var m = M[i];
+          h += 'ในตารางตัวอย่างด้านล่าง รุ่นราคาต่ำสุดที่ถึงเกณฑ์คือ <b>' + esc(short(m.n)) + '</b> (CADR ' + fc(m.cadr) + ' ได้ ' + f1(m.cadr / P.volume) + ' รอบต่อชั่วโมงในห้องนี้ ราคา ' + f0(m.price) + ' บาท)';
+          var below = M.filter(function (x) { return x.cadr < need; }).sort(function (a, c) { return c.cadr - a.cadr; })[0];
+          if (below) h += ' รุ่นที่ CADR ต่ำกว่าถัดลงไป ' + esc(short(below.n)) + ' (' + f0(below.price) + ' บาท) ได้ ' + f1(below.cadr / P.volume) + ' รอบ ' + (below.cadr >= need * 0.9 ? 'ขาดเกณฑ์ ' + f1(ach) + ' รอบเล็กน้อย ใช้ได้เฉพาะเมื่อเปิดแรงสุด ไม่เหลือเผื่อ' : 'ไม่ถึงเกณฑ์');
+          h += ' <a href="#buy">ดูตารางและหน้าร้าน</a>';
+        }
+        h += '</p>';
+      }
+      if (pw) {
+        var u = pw * 24 * 30 / 1000, rate = K.bill({ units: 300 }).nextUnit;
+        h += '<p class="k" style="margin:10px 0 0">เครื่อง ' + f0(pw) + ' วัตต์ เปิด 24 ชั่วโมง 30 วัน ใช้ไฟ ' + f1(u) + ' หน่วย ราว ' + f0(u * rate) + ' บาทต่อเดือน (คิดหน่วยละ ' + f2(rate) + ' บาท สำหรับบ้านที่ใช้ไฟราว 300 หน่วย) วัตต์บนป้ายคือค่าที่พัดลมแรงสุด ใช้จริงมักต่ำกว่านี้</p>';
+      }
+      $('out').innerHTML = h;
+      var tc = $('tceil'); if (tc) tc.textContent = f1(ceil);
+      [].slice.call(document.querySelectorAll('td[data-cadr]')).forEach(function (td) { td.textContent = Math.floor(Number(td.getAttribute('data-cadr')) / (ceil * Number(td.getAttribute('data-ach'))) + 1e-9) + ' ตร.ม.'; });
+      share({ a: area, c: ceil, l: ach, m: mine || '' });
+    }
+    preset('area', 'a'); preset('ceil', 'c'); preset('lvl', 'l'); preset('mine', 'm');
+    on(['area', 'ceil', 'lvl', 'mine', 'pw'], calc);
+  }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   /* ---------- page: TOU ---------- */
@@ -271,5 +316,5 @@
 
   fillFt();
   var page = document.body.getAttribute('data-page');
-  ({ bill: pageBill, air: pageAir, appliances: pageAppl, tou: pageTou, ev: pageEv, plug: pagePlug }[page] || function () {})();
+  ({ bill: pageBill, air: pageAir, appliances: pageAppl, tou: pageTou, ev: pageEv, plug: pagePlug, purifier: pagePurifier }[page] || function () {})();
 })();

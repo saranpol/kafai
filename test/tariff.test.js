@@ -100,3 +100,25 @@ test('power strip load: 10 A / 2300 W and 16 A / 3600 W strips', () => {
   assert.strictEqual(KF.plugLoad(385, 2300).level, 'ok');
   assert.strictEqual(KF.plugLoad(500, 0).level, 'none');
 });
+
+test('purifier sizing: AHAM 2/3 rule is 5 air changes, smoke rule 7.5', () => {
+  // 120 sq ft x 8 ft room, CADR 80 cfm -> 80*60/960 = 5.0 ach; smoke: 120 cfm -> 7.5 ach
+  assert.strictEqual(80 * 60 / (120 * 8), 5);
+  assert.strictEqual(120 * 60 / (120 * 8), 7.5);
+  const a = KF.purifier(20, 2.5, 5, 230); // 50 m3 room, need 250, a 230 unit gives 4.6 ach
+  assert.strictEqual(a.volume, 50);
+  assert.strictEqual(a.need, 250);
+  assert.strictEqual(a.ach, 4.6);
+  assert.strictEqual(a.level, 'close'); // 92 % of target
+  assert.strictEqual(KF.purifier(20, 2.5, 7.5, 230).level, 'low'); // need 375
+  assert.strictEqual(KF.purifier(20, 2.5, 7.5, 443).level, 'ok');
+  assert.strictEqual(KF.purifier(20, 2.5, 5, 250).level, 'ok'); // exactly on target
+  assert.strictEqual(KF.purifier(20, 2.5, 5, 0).level, 'none');
+  const m = [{ cadr: 230, price: 3637 }, { cadr: 360, price: 6036 }, { cadr: 443, price: 7535 }, { cadr: 500, price: 8535 },
+    { cadr: 600, price: 14319 }, { cadr: 810, price: 13923 }, { cadr: 1006.5, price: 16900 }];
+  assert.strictEqual(KF.purifierPick(m, 250), 1);
+  assert.strictEqual(KF.purifierPick(m, 375), 2);
+  assert.strictEqual(KF.purifierPick(m, 230), 0);
+  assert.strictEqual(KF.purifierPick(m, 550), 5); // the 600 model costs more than the 810 one
+  assert.strictEqual(KF.purifierPick(m, 1200), -1);
+});
