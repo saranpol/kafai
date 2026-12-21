@@ -546,7 +546,7 @@ pages.forEach((html, i) => {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'index.html'), html);
 });
-for (const f of ['style.css', 'app.js', 'tariff.js', 'favicon.svg', 'og.png', '875332fe41dffd8b45ba36827d71adb0.txt']) {
+for (const f of ['style.css', 'app.js', 'tariff.js', 'favicon.svg', 'og.png', '875332fe41dffd8b45ba36827d71adb0.txt', 'BingSiteAuth.xml']) {
   const p = path.join(__dirname, 'site', f);
   if (fs.existsSync(p)) fs.copyFileSync(p, path.join(OUT, f));
 }
