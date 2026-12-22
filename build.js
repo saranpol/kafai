@@ -8,7 +8,7 @@ const ORIGIN = 'https://kafai.fa.fan';
 const NAME = 'ค่าไฟเท่าไร';
 const UPDATED = T.updated; // ISO
 const UPDATED_TH = '11 ธ.ค. 2569';
-const V = '20261221b';
+const V = '20261222a';
 const OUT = path.join(__dirname, 'docs');
 
 const f2 = (x) => Number(x).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -76,6 +76,7 @@ function page({ slug, page, title, desc, h1, body, faqs = [], app = true, appNam
 <meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${url}"><meta property="og:type" content="website"><meta property="og:locale" content="th_TH"><meta property="og:site_name" content="${NAME}"><meta property="og:image" content="${ORIGIN}/og.png">
 <meta name="theme-color" content="#16181d"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css?v=${V}">
+<script src="/ga.js?v=${V}"></script>
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })}</script>
 </head><body data-page="${page}">
 <header class="top"><div class="wrap"><a class="brand" href="/"><span class="bolt" aria-hidden="true">ϟ</span>${NAME}</a></div></header>
@@ -530,7 +531,7 @@ pages.push(page({
   title: 'ที่มาของตัวเลขและวิธีคิด | ค่าไฟเท่าไร',
   desc: 'ค่าไฟเท่าไรคำนวณจากตารางอัตราค่าไฟฟ้าที่ กฟน. กฟภ. และ กกพ. ประกาศ อธิบายสูตร การปัดเศษ ข้อจำกัด และรอบการอัปเดตค่า Ft',
   h1: 'ที่มาของตัวเลขและวิธีคิด',
-  body: `<p>ค่าไฟเท่าไรเป็นเว็บเครื่องคำนวณฟรี ไม่ใช่ของการไฟฟ้า ทุกตัวเลขมาจากเอกสารที่หน่วยงานประกาศ (ลิงก์ด้านล่าง) และคำนวณในเบราว์เซอร์ของคุณ ไม่มีการเก็บตัวเลขที่กรอก</p>
+  body: `<p>ค่าไฟเท่าไรเป็นเว็บเครื่องคำนวณฟรี ไม่ใช่ของการไฟฟ้า ทุกตัวเลขมาจากเอกสารที่หน่วยงานประกาศ (ลิงก์ด้านล่าง) และคำนวณในเบราว์เซอร์ของคุณ ไม่มีการเก็บตัวเลขที่กรอก</p><p>เว็บใช้ Google Analytics (มีคุกกี้) นับจำนวนผู้เข้าชมและการกดลิงก์สินค้า โดยส่งเฉพาะที่อยู่หน้า ไม่ส่งตัวเลขที่คุณกรอก</p>
 <h2>สูตร</h2>
 <ol><li>ค่าพลังงานไฟฟ้า: คิดตามขั้นบันไดของอัตรา 1.1 หรือ 1.2 (หรือ Peak/Off Peak ของ TOU)</li><li>ค่าบริการรายเดือนตามอัตรา</li><li>ค่า Ft = หน่วย × ค่า Ft ของงวด</li><li>VAT 7% ของ (1+2+3)</li></ol>
 <p>เราปัดแต่ละรายการเป็นสตางค์ บิลจริงอาจต่างไม่กี่สตางค์ ส่วนเครื่องคิดค่าแอร์ เครื่องใช้ไฟฟ้า และรถไฟฟ้า ใช้วิธีคิดบิลทั้งบ้านก่อนและหลังเพิ่มหน่วย แล้วรายงานส่วนต่าง</p>
@@ -554,7 +555,7 @@ pages.forEach((html, i) => {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'index.html'), html);
 });
-for (const f of ['style.css', 'app.js', 'tariff.js', 'favicon.svg', 'og.png', '875332fe41dffd8b45ba36827d71adb0.txt', 'BingSiteAuth.xml']) {
+for (const f of ['style.css', 'app.js', 'ga.js', 'tariff.js', 'favicon.svg', 'og.png', '875332fe41dffd8b45ba36827d71adb0.txt', 'BingSiteAuth.xml']) {
   const p = path.join(__dirname, 'site', f);
   if (fs.existsSync(p)) fs.copyFileSync(p, path.join(OUT, f));
 }
