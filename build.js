@@ -288,9 +288,10 @@ ${srcList(['pea', 'mea', 'meaFt', 'ktc'])}`,
 pages.push(page({
   slug: '/ev/', page: 'ev', appName: 'คำนวณค่าไฟชาร์จรถไฟฟ้าที่บ้าน',
   title: 'ชาร์จรถไฟฟ้าที่บ้าน ค่าไฟเดือนละเท่าไร (อัตรา 2570 ปกติ vs TOU) | ค่าไฟเท่าไร',
-  desc: 'ใส่ระยะทางต่อเดือนและอัตราสิ้นเปลืองของรถ ดูค่าไฟชาร์จรถ EV ที่บ้าน ต่อเดือนและต่อกิโลเมตร ทั้งอัตราปกติและ TOU ช่วง Off Peak เทียบรถน้ำมันได้',
+  desc: 'ใส่ระยะทางต่อเดือนและอัตราสิ้นเปลืองของรถ ดูค่าไฟชาร์จรถ EV ที่บ้าน ต่อเดือนและต่อกิโลเมตร ทั้งอัตราปกติและ TOU ช่วง Off Peak เทียบรถน้ำมันได้ · EV charging cost in Thailand',
   h1: 'ค่าไฟชาร์จรถไฟฟ้าที่บ้าน',
-  body: `<p class="lead">ไฟที่ชาร์จรถไปต่อท้ายไฟบ้าน ราคาต่อหน่วยจึงขึ้นกับว่าบ้านใช้ไฟอยู่แล้วเท่าไร เครื่องนี้คิดส่วนที่บิลเพิ่มขึ้นจริง และเทียบกับการชาร์จช่วง Off Peak ของมิเตอร์ TOU</p>
+  body: `<p><a href="#en" lang="en">In English: home EV charging cost in Thailand</a></p>
+<p class="lead">ไฟที่ชาร์จรถไปต่อท้ายไฟบ้าน ราคาต่อหน่วยจึงขึ้นกับว่าบ้านใช้ไฟอยู่แล้วเท่าไร เครื่องนี้คิดส่วนที่บิลเพิ่มขึ้นจริง และเทียบกับการชาร์จช่วง Off Peak ของมิเตอร์ TOU</p>
 <div class="card"><div class="row"><div><label for="km">วิ่งเดือนละ (กม.)</label><input id="km" type="number" inputmode="numeric" value="1500"></div><div><label for="eff">รถใช้ไฟ (kWh/100 กม.) <span class="hint">ดูในแอปรถ</span></label><input id="eff" type="number" inputmode="decimal" value="15"></div></div>
 <div class="row"><div><label for="loss">สูญเสียตอนชาร์จ (%)</label><input id="loss" type="number" inputmode="numeric" value="10"></div><div><label for="base">บ้านใช้ไฟอื่น (หน่วย)</label><input id="base" type="number" inputmode="numeric" value="300"></div></div>
 ${typeSelect('อัตราบ้าน')}
@@ -302,6 +303,9 @@ ${ftSelect}</div>
 <p>ถ้าเปลี่ยนเป็นมิเตอร์ TOU แล้วชาร์จช่วง Off Peak จ่ายหน่วยละ ${f2(offU)} บาท แต่ไฟส่วนอื่นของบ้านที่ใช้ช่วงกลางวันวันธรรมดาจะแพงขึ้นเป็น ${f2(peakU)} บาท ต้องคิดทั้งบ้านที่ <a href="/tou/">หน้า TOU คุ้มไหม</a></p>
 <h2 id="save">ประหยัดได้เท่าไร ถ้าชาร์จช่วง Off Peak</h2>
 <p>ตัวอย่างวิ่ง 1,500 กม./เดือน ใช้ไฟชาร์จราว 250 หน่วย ในบ้านที่ใช้ไฟอื่น 300 หน่วย: อัตราปกติ ไฟชาร์จส่วนนี้ราว ${f0(Math.round(K.addOn(300, 250, '1.2').extra * 12 / 100) * 100)} บาท/ปี ถ้าเป็นมิเตอร์ TOU และชาร์จช่วง Off Peak ทั้งหมด ราว ${f0(Math.round(250 * offU * 12 / 100) * 100)} บาท/ปี ต่างกันราว ${f0(Math.round(K.addOn(300, 250, '1.2').extra * 12 / 100) * 100 - Math.round(250 * offU * 12 / 100) * 100)} บาท/ปี แต่ไฟส่วนอื่นของบ้านที่ใช้ช่วงกลางวันวันธรรมดาจะแพงขึ้น และต้องจ่ายค่าเปลี่ยนมิเตอร์ ต้องคิดรวมทั้งบ้านที่<a href="/tou/">หน้า TOU คุ้มไหม</a></p>
+<section lang="en" id="en"><h2>Home EV charging cost in Thailand (2027 tariff)</h2>
+<p>Example: 1,500 km a month, a car using 15 kWh per 100 km and 10% charging loss draws about 250 kWh from the wall. In a home that already uses 300 kWh, the bill rises by about <b>${f0(K.addOn(300, 250, '1.2').extra)} THB a month</b> on the normal residential tariff (${f2(K.addOn(300, 250, '1.2').extra / 1500)} THB per km). On a time-of-use (TOU) meter, charging only off-peak (weekdays 22:00–09:00, weekends and most public holidays), those 250 kWh cost about <b>${f0(250 * offU)} THB</b> (${f2(offU)} THB per kWh).</p>
+<p>Figures include Ft and 7% VAT and apply to both MEA and PEA. TOU also raises the price of the rest of the home's weekday daytime use to ${f2(peakU)} THB per kWh, and changing the meter has a fee, so compare the whole household before switching. To use your own mileage and car, change the numbers in the calculator at the top of this page.</p></section>
 <p class="callout"><b>หน้านี้ไม่มีลิงก์ขายของ</b> เงินที่ประหยัดมาจากมิเตอร์ TOU และการตั้งเวลาชาร์จ ซึ่งรถไฟฟ้าส่วนใหญ่และเครื่องชาร์จติดผนังมีอยู่แล้ว ไม่ต้องซื้ออุปกรณ์เพิ่ม และอย่าเสียบสายชาร์จรถผ่านปลั๊กพ่วงหรือปลั๊กอัจฉริยะ เพราะกินไฟสูงต่อเนื่องหลายชั่วโมง การติดตั้งเครื่องชาร์จควรให้ช่างไฟและการไฟฟ้าตรวจขนาดมิเตอร์และสายก่อน</p>
 ${srcList(['pea', 'mea', 'meaFt'])}`,
   faqs: [
