@@ -372,7 +372,7 @@ pages.push(page({
 <h2 id="sizes">ห้อง 12–30 ตร.ม. ต้องใช้ CADR เท่าไร</h2>
 <p><b>คิดเร็วที่เพดาน 2.5 ม.: วันทั่วไป พื้นที่ห้อง × 12.5 วันฝุ่นหนัก พื้นที่ห้อง × 18.75</b> หน่วย ลบ.ม./ชม. (ปัดขึ้น)</p>
 <div class="tbl"><table><thead><tr><th>ห้อง</th><th class="n">วันทั่วไป</th><th class="n">ฝุ่นหนัก</th><th>รุ่นถูกสุดในตัวอย่างที่ถึง (ฝุ่นหนัก)</th></tr></thead><tbody>
-${[12, 16, 20, 25, 30].map((a) => { const hv = Math.ceil(a * 2.5 * 7.5); const m = PURI.filter((x) => x.cadr >= hv).sort((x, y) => x.price - y.price)[0]; return `<tr><td>${a} ตร.ม.</td><td class="n">${Math.ceil(a * 2.5 * 5)}</td><td class="n">${hv}</td><td>${m.n.replace(/^(Xiaomi|Mijia) Smart /, '')} (${m.cadr})</td></tr>`; }).join('')}
+${[12, 16, 20, 25, 30].map((a) => { const hv = Math.ceil(a * 2.5 * 7.5); const m = PURI.filter((x) => x.cadr >= hv).sort((x, y) => x.price - y.price)[0]; return `<tr><td style="white-space:nowrap">${a} ตร.ม.</td><td class="n">${Math.ceil(a * 2.5 * 5)}</td><td class="n">${hv}</td><td>${m.n.replace(/^(Xiaomi|Mijia) Smart /, '')} (${m.cadr})</td></tr>`; }).join('')}
 </tbody></table></div>
 <p class="src">คอลัมน์รุ่นเลือกจากเครื่อง Xiaomi / Mijia 7 รุ่นในหน้าร้านเดียว ตามราคาที่อ่านเมื่อ 14 ธ.ค. 2569 ยี่ห้ออื่นใช้ตัวเลข CADR เดียวกันเทียบได้ ค่า CADR เป็นตัวเลขที่ร้านระบุ ที่พัดลมแรงสุด <a href="#buy">ดูหน้าร้าน</a></p>
 <h2>คิดอย่างไร</h2>
