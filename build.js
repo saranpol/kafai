@@ -166,8 +166,8 @@ ${srcList(['pea', 'mea', 'mea2', 'meaNew', 'meaFt', 'erc'])}`,
 
 /* air */
 const airRows = [9000, 12000, 18000, 24000];
-const airTable = (seer) => '<div class="tbl"><table><thead><tr><th>ขนาดแอร์</th><th class="n">กินไฟเฉลี่ย (วัตต์)</th><th class="n">4 ชม./วัน</th><th class="n">8 ชม./วัน</th><th class="n">12 ชม./วัน</th></tr></thead><tbody>' +
-  airRows.map((btu) => '<tr><td>' + btu.toLocaleString('th-TH') + ' BTU</td><td class="n">' + f0(K.airWatts(btu, seer)) + '</td>' + [4, 8, 12].map((h) => { const k = Math.round(K.kwh(K.airWatts(btu, seer), h, 30)); return `<td class="n">${f0(K.addOn(250, k, '1.2').extra)}</td>`; }).join('') + '</tr>').join('') +
+const airTable = (seer) => '<div class="tbl"><table><thead><tr><th>BTU</th><th class="n">วัตต์</th><th class="n">4 ชม.</th><th class="n">8 ชม.</th><th class="n">12 ชม.</th></tr></thead><tbody>' +
+  airRows.map((btu) => '<tr><td>' + btu.toLocaleString('th-TH') + '</td><td class="n">' + f0(K.airWatts(btu, seer)) + '</td>' + [4, 8, 12].map((h) => { const k = Math.round(K.kwh(K.airWatts(btu, seer), h, 30)); return `<td class="n">${f0(K.addOn(250, k, '1.2').extra)}</td>`; }).join('') + '</tr>').join('') +
   '</tbody></table></div>';
 pages.push(page({
   slug: '/air/', page: 'air', appName: 'คำนวณค่าไฟแอร์ต่อเดือน',
@@ -188,7 +188,7 @@ pages.push(page({
 <p>จากนั้นเราคิดบิลทั้งบ้าน 2 ครั้ง คือก่อนและหลังเพิ่ม 144 หน่วย ส่วนต่างคือค่าไฟแอร์ บ้านที่ใช้อยู่แล้ว 250 หน่วย หน่วยของแอร์จะอยู่ในขั้น 201–400 ทั้งหมด จ่ายหน่วยละราว ${f2(K.bill({ units: 300 }).nextUnit)} บาท</p>
 <p class="callout"><b>ทำไมบางเว็บได้ 3,000–4,500 บาท?</b> เพราะเอา BTU ไปแปลงเป็นวัตต์ตรง ๆ (12,000 BTU ≈ 3,500 วัตต์) ซึ่งเป็น<b>ความเย็น</b>ที่แอร์ทำได้ ไม่ใช่ไฟที่แอร์กิน ส่วน "กำลังไฟฟ้า" ในสเปกวัดตอนคอมเพรสเซอร์ทำงานเต็มที่ในอากาศร้อน บทความของ Mitsubishi Heavy Duty ระบุราว 900–1,100 วัตต์ (อินเวอร์เตอร์) และ 1,000–1,200 วัตต์ (ระบบธรรมดา) สำหรับ 12,000 BTU ใส่ตัวเลขในสเปกเครื่องคุณในช่อง "วัตต์บนป้าย" เพื่อดูกรณีหนักสุด ค่าจริงขึ้นกับความร้อนของห้อง อุณหภูมิที่ตั้ง และความสะอาดของแอร์ วิธีรู้ค่าจริงคือจดมิเตอร์ก่อนและหลังเปิดแอร์ 1 คืน</p>
 <h2 id="air-table">ตารางค่าไฟแอร์ต่อเดือน (บ้านใช้ไฟอื่น 250 หน่วย)</h2>
-<h3>ค่ากลาง: SEER 20 (ตัวอย่าง)</h3>${airTable(20)}
+<h3>ค่ากลาง: SEER 20 (ตัวอย่าง)</h3><p class="src">วัตต์ = กำลังไฟเฉลี่ยโดยประมาณ · 4 / 8 / 12 ชม. = ค่าไฟเป็นบาทต่อเดือน เมื่อเปิดวันละเท่านั้นชั่วโมง</p>${airTable(20)}
 <h3>กรณีหนักสุด: กินไฟเต็ม 1,100 วัตต์ทุกชั่วโมงที่เปิด (12,000 BTU)</h3>
 <div class="tbl"><table><thead><tr><th>12,000 BTU</th><th class="n">4 ชม./วัน</th><th class="n">8 ชม./วัน</th><th class="n">12 ชม./วัน</th></tr></thead><tbody><tr><td>1,100 วัตต์</td>${[4, 8, 12].map((h) => `<td class="n">${f0(K.addOn(250, Math.round(K.kwh(1100, h, 30)), '1.2').extra)}</td>`).join('')}</tr></tbody></table></div>
 <p class="src">ค่าไฟ: บาทต่อเดือน 30 วัน บ้านใช้ไฟอื่น 250 หน่วย อัตรา 1.2 Ft ${T.ftNow.satang} สต. รวม VAT ค่า SEER 20 เป็นค่าตัวอย่าง ใช้ค่าบนฉลากเครื่องคุณจะแม่นกว่า</p>
