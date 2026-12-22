@@ -369,6 +369,12 @@ pages.push(page({
 <label for="mine">CADR ของเครื่องที่มีอยู่หรือที่เล็งไว้ <span class="hint">ไม่มีเว้นว่างได้ ดูในสเปกหน้าร้าน หน่วย m³/h หรือ ลบ.ม./ชม.</span></label><input id="mine" type="number" inputmode="decimal" placeholder="เช่น 230">
 <label for="pw">กำลังไฟของเครื่อง (วัตต์) <span class="hint">ไม่บังคับ ใส่เพื่อดูค่าไฟถ้าเปิดทั้งวัน ดูป้ายใต้เครื่อง</span></label><input id="pw" type="number" inputmode="decimal" placeholder="เช่น 30"></div>
 <div class="card result" id="out" aria-live="polite" data-m='${JSON.stringify(PURI)}'></div>
+<h2 id="sizes">ห้อง 12–30 ตร.ม. ต้องใช้ CADR เท่าไร</h2>
+<p><b>คิดเร็วที่เพดาน 2.5 ม.: วันทั่วไป พื้นที่ห้อง × 12.5 วันฝุ่นหนัก พื้นที่ห้อง × 18.75</b> หน่วย ลบ.ม./ชม. (ปัดขึ้น)</p>
+<div class="tbl"><table><thead><tr><th>ห้อง</th><th class="n">วันทั่วไป</th><th class="n">ฝุ่นหนัก</th><th>รุ่นถูกสุดในตัวอย่างที่ถึง (ฝุ่นหนัก)</th></tr></thead><tbody>
+${[12, 16, 20, 25, 30].map((a) => { const hv = Math.ceil(a * 2.5 * 7.5); const m = PURI.filter((x) => x.cadr >= hv).sort((x, y) => x.price - y.price)[0]; return `<tr><td>${a} ตร.ม.</td><td class="n">${Math.ceil(a * 2.5 * 5)}</td><td class="n">${hv}</td><td>${m.n.replace(/^(Xiaomi|Mijia) Smart /, '')} (${m.cadr})</td></tr>`; }).join('')}
+</tbody></table></div>
+<p class="src">คอลัมน์รุ่นเลือกจากเครื่อง Xiaomi / Mijia 7 รุ่นในหน้าร้านเดียว ตามราคาที่อ่านเมื่อ 14 ธ.ค. 2569 ยี่ห้ออื่นใช้ตัวเลข CADR เดียวกันเทียบได้ ค่า CADR เป็นตัวเลขที่ร้านระบุ ที่พัดลมแรงสุด <a href="#buy">ดูหน้าร้าน</a></p>
 <h2>คิดอย่างไร</h2>
 <p>สูตร: <b>CADR ที่ต้องใช้ = พื้นที่ห้อง × ความสูงเพดาน × จำนวนรอบต่อชั่วโมง</b> ห้อง 20 ตร.ม. เพดาน 2.5 ม. มีอากาศ 50 ลบ.ม. ถ้าต้องการ 5 รอบต่อชั่วโมง ต้องใช้ CADR 250 ลบ.ม./ชม. ถ้าต้องการ 7.5 รอบ ต้องใช้ 375</p>
 <ul><li><b>5 รอบต่อชั่วโมง</b> มาจากกฎ 2/3 ของ AHAM (สมาคมผู้ผลิตเครื่องใช้ไฟฟ้าในบ้านของสหรัฐ ผู้ดูแลฉลาก CADR): CADR หน่วยลูกบาศก์ฟุตต่อนาที ควรไม่น้อยกว่า 2/3 ของพื้นที่ห้องหน่วยตารางฟุต ที่เพดานสูง 8 ฟุต คิดกลับเป็นรอบได้ 5 รอบต่อชั่วโมงพอดี</li>
