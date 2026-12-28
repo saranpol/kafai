@@ -177,6 +177,9 @@ pages.push(page({
   h1: 'ค่าไฟแอร์ต่อเดือน เปิดแอร์แล้วบิลเพิ่มเท่าไร',
   body: `<p class="lead">หน่วยไฟของแอร์ไปต่อท้ายไฟที่บ้านใช้อยู่แล้ว จึงมักตกในขั้นราคาแพง (4.1584 บาทขึ้นไปก่อน Ft และ VAT) เครื่องนี้คิดส่วนที่บิลเพิ่มขึ้นจริง</p>
 <p class="callout"><b>แอร์กินไฟกี่วัตต์?</b> ค่าเฉลี่ยประมาณจาก BTU ÷ SEER (ตัวอย่าง SEER 20): ${airRows.map((b) => `${b.toLocaleString('th-TH')} BTU ≈ ${f0(K.airWatts(b, 20))} วัตต์`).join(' · ')} ตอนคอมเพรสเซอร์ทำงานเต็มที่จะกินมากกว่านี้ · <a href="#air-table">ดูตารางค่าไฟต่อเดือน</a></p>
+<h2 id="per-hour">แอร์ 9000–18000 BTU กินไฟกี่บาทต่อชั่วโมง</h2>
+<div class="tbl"><table><thead><tr><th>BTU</th><th class="n">วัตต์ (ประมาณ)</th><th class="n">บาท/ชั่วโมง</th><th class="n">บาท/คืน (8 ชม.)</th></tr></thead><tbody>${[9000, 12000, 13000, 18000].map((b) => { const w = K.airWatts(b, 20); const h = w / 1000 * MARGINAL; return `<tr><td>${b.toLocaleString('th-TH')}</td><td class="n">${f0(w)}</td><td class="n">${f2(h)}</td><td class="n">${f2(h * 8)}</td></tr>`; }).join('')}</tbody></table></div>
+<p class="src">ค่าประมาณที่ SEER 20 (ตัวอย่าง) คิดหน่วยละ ${f2(MARGINAL)} บาท คือหน่วยที่ 201–400 ของอัตรา 1.2 รวม Ft ${T.ftNow.satang} สต. และ VAT แล้ว บ้านที่ใช้ไฟเกิน 400 หน่วยจะแพงกว่านี้เล็กน้อย ส่วนบ้านที่ใช้ไม่ถึง 200 หน่วยจะถูกกว่า</p>
 <div class="card"><div class="row"><div><label for="btu">ขนาดแอร์ (BTU)</label><input id="btu" type="number" inputmode="numeric" value="12000"></div>
 <div><label for="hours">เปิดวันละ (ชม.)</label><input id="hours" type="number" inputmode="decimal" value="8"></div></div>
 <div class="row"><div><label for="seer">ค่า SEER บนฉลากเบอร์ 5 <span class="hint">ตัวอย่าง 20</span></label><input id="seer" type="number" inputmode="decimal" value="20"></div>
